@@ -46,14 +46,17 @@ function MediaField({
 
   return (
     <div className="flex gap-2">
-      <input
-        readOnly
-        value={value}
-        placeholder="未选择"
-        className={inputClass + ' flex-1 truncate'}
-      />
-      <button type="button" onClick={() => setPicking(true)} className={smallButtonClass}>
-        {value ? '更换' : '选择'}
+      <button
+        type="button"
+        onClick={() => setPicking(true)}
+        title={value || undefined}
+        className={
+          inputClass +
+          ' flex-1 cursor-pointer truncate text-left transition-colors duration-200 hover:border-ink ' +
+          (value ? 'text-ink' : 'text-muted-foreground')
+        }
+      >
+        {value ? '已选择（点击可更换）' : '尚未选择，点击挑选或上传'}
       </button>
       {value ? (
         <button type="button" onClick={() => onChange('')} className={smallButtonClass}>

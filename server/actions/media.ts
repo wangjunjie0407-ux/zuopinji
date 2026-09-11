@@ -169,6 +169,20 @@ async function findReferences(publicUrl: string): Promise<string[]> {
     .select('project_id, data')
   if (blockError) throw new Error(blockError.message)
 
+  // 简历的页面图片也存在 jsonb 数组里。漏掉这一项会让简历正在使用的图片被误删，
+  // 前台简历页就会出现裂图。
+  const { data: resumes, error: resumeError } = await supabase
+    .from('resume_files')
+    .select('file_name, page_images')
+  if (resumeError) throw new Error(resumeError.message)
+
+  for (const resume of resumes ?? []) {
+    const pages = Array.isArray(resume.page_images) ? (resume.page_images as string[]) : []
+    if (pages.includes(publicUrl)) {
+      references.push(`简历「${resume.file_name ?? '未命名'}」`)
+    }
+  }
+
   const projectIdsWithBlockRefs = new Set<string>()
   for (const block of blocks ?? []) {
     if (JSON.stringify(block.data).includes(publicUrl)) {

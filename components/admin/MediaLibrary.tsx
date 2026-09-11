@@ -5,8 +5,8 @@ import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { formatBytes } from '@/lib/format'
 import type { MediaItem } from '@/lib/media/types'
-import { createUploadTicket, deleteMedia, registerMedia } from '@/server/actions/media'
-import { readImageSize, readVideoMeta, uploadWithProgress } from './media/upload'
+import { deleteMedia } from '@/server/actions/media'
+import { uploadMediaFile } from './media/upload-one'
 
 type QueueStatus = 'preparing' | 'uploading' | 'registering' | 'done' | 'error'
 
@@ -51,105 +51,29 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
       ...current,
       { id, name: file.name, percent: 0, status: 'preparing' },
     ])
-    const fail = (message: string) => patchEntry(id, { status: 'error', error: message })
 
-    // 1) 本地读取元数据；视频顺带抽封面帧
-    let width: number | null = null
-    let height: number | null = null
-    let durationMs: number | null = null
-    let posterBlob: Blob | null = null
-
-    if (file.type.startsWith('image/')) {
-      const size = await readImageSize(file)
-      width = size?.width ?? null
-      height = size?.height ?? null
-    } else if (file.type.startsWith('video/')) {
-      const meta = await readVideoMeta(file)
-      width = meta.width || null
-      height = meta.height || null
-      durationMs = meta.durationMs || null
-      posterBlob = meta.poster
-    }
-
-    // 2) 申请直传票据（类型与体积上限在服务端判定）
-    const ticket = await createUploadTicket({
-      fileName: file.name,
-      mimeType: file.type,
-      sizeBytes: file.size,
-      folder: 'library',
-    })
-    if (!ticket.ok) {
-      fail(ticket.error)
-      return
-    }
-
-    // 3) 直接传到 Supabase Storage，不经过 Next.js
-    patchEntry(id, { status: 'uploading' })
     try {
-      await uploadWithProgress(ticket.signedUrl, file, file.type, (percent) =>
-        patchEntry(id, { percent }),
+      await uploadMediaFile(file, {
+        folder: 'library',
+        onProgress: (percent, phase) =>
+          patchEntry(id, {
+            percent,
+            status: phase === '上传中' ? 'uploading' : 'registering',
+          }),
+      })
+      patchEntry(id, { status: 'done', percent: 100 })
+      router.refresh()
+      setTimeout(
+        () => setQueue((current) => current.filter((entry) => entry.id !== id)),
+        1500,
       )
     } catch (error) {
-      fail(error instanceof Error ? error.message : '上传失败')
-      return
-    }
-
-    // 4) 封面帧作为独立素材登记；失败不影响视频本身
-    let posterUrl: string | null = null
-    if (posterBlob) {
-      const posterTicket = await createUploadTicket({
-        fileName: `${file.name}-poster.jpg`,
-        mimeType: 'image/jpeg',
-        sizeBytes: posterBlob.size,
-        folder: 'library',
+      patchEntry(id, {
+        status: 'error',
+        error: error instanceof Error ? error.message : '上传失败',
       })
-      if (posterTicket.ok) {
-        try {
-          await uploadWithProgress(posterTicket.signedUrl, posterBlob, 'image/jpeg', () => {})
-          const posterRegistered = await registerMedia({
-            storagePath: posterTicket.storagePath,
-            publicUrl: posterTicket.publicUrl,
-            kind: 'image',
-            mimeType: 'image/jpeg',
-            fileName: `${file.name}（封面帧）`,
-            sizeBytes: posterBlob.size,
-            folder: 'library',
-          })
-          if (posterRegistered.ok) posterUrl = posterTicket.publicUrl
-        } catch {
-          // 抽帧失败不该让视频上传失败
-        }
-      }
     }
-
-    // 5) 登记到素材库
-    patchEntry(id, { status: 'registering' })
-    const registered = await registerMedia({
-      storagePath: ticket.storagePath,
-      publicUrl: ticket.publicUrl,
-      kind: ticket.kind,
-      mimeType: file.type,
-      fileName: file.name,
-      sizeBytes: file.size,
-      width,
-      height,
-      durationMs,
-      posterUrl,
-      folder: 'library',
-    })
-    if (!registered.ok) {
-      fail(registered.error)
-      return
-    }
-
-    patchEntry(id, { status: 'done', percent: 100 })
-    router.refresh()
-    setTimeout(
-      () => setQueue((current) => current.filter((entry) => entry.id !== id)),
-      1500,
-    )
   }
-
   async function handleFiles(fileList: FileList | null) {
     if (!fileList || fileList.length === 0) return
     setNotice(null)
