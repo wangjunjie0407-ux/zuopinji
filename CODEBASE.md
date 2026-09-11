@@ -19,7 +19,7 @@
 | 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` · `pnpm run check:env` · `pnpm run check:db` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 5 已完成** — 九个后台模块全部可用（含首页、关于、技能、简历、联系、设置） |
+| 当前阶段 | **Phase 6 已完成** — 前台正式页面全部上线（首页/作品列表/作品详情/关于/简历/联系 + SEO） |
 
 ---
 
@@ -36,6 +36,13 @@ Phase 0 完成后，仓库已包含可运行的应用骨架。本节说明当前
 ```
 ZUOPINJI/
 ├─ app/
+│  ├─ (site)/                前台路由组：自己的 layout（页眉/页脚/媒体保护）
+│  │  ├─ page.tsx            首页：区块顺序与显隐从数据库读取
+│  │  ├─ work/page.tsx       作品列表 + 分类筛选
+│  │  ├─ work/[slug]/page.tsx 作品详情：模块渲染 + 上一个/下一个
+│  │  ├─ about|resume|contact/page.tsx
+│  │  └─ not-found.tsx
+│  ├─ sitemap.ts / robots.ts
 │  ├─ globals.css            设计 token 唯一真源
 │  ├─ layout.tsx             前台根布局：lang="zh-CN"、字体类、metadata
 │  ├─ page.tsx               首页占位：Hero + SectionTitle
@@ -50,6 +57,7 @@ ZUOPINJI/
 │  │     └─ projects|media|homepage|about|skills|resume|contact/  模块页（media 已实现，其余为占位）
 │  └─ favicon.ico
 ├─ components/
+│  ├─ blocks/                前台模块渲染：TextBlocks / MediaBlocks / DesignBlocks / ProcessBlocks / registry.tsx
 │  ├─ site/                 Hero.tsx / SectionTitle.tsx
 │  ├─ admin/                AdminNav / PageHeader / ModulePlaceholder / MediaLibrary + media/upload / MediaPicker / ProjectList / ProjectEditor
 │  │  └─ blocks/BlockDataForm.tsx  按 FieldSpec 渲染任意模块的编辑界面（通用渲染器）
@@ -71,6 +79,7 @@ ZUOPINJI/
 │  ├─ queries/media.ts       listMedia()：素材库列表
 │  ├─ queries/site.ts        getSiteSettings / getAboutProfile / listSkills / listContactChannels / listHomepageSections / listWorkflowSteps / listFeaturedProjects
 │  ├─ queries/resume.ts      listResumeFiles()：简历版本历史
+│  ├─ queries/public.ts       前台读取层：只读已发布内容与可见模块，且只渲染通过严格校验的模块
 │  ├─ actions/site.ts        updateSiteSettings / updateAboutProfile / 技能与联系的增删改排序 / 首页区块与工作流步骤 / 联系方式
 │  ├─ actions/resume.ts      createPrivateUploadTicket / saveResumeVersion / activateResumeVersion / deleteResumeVersion
 │  ├─ queries/projects.ts    listProjects / listCategories / getProjectDetail / takenSlugs
@@ -80,6 +89,7 @@ ZUOPINJI/
 ├─ tests/                    11 个测试文件：设计 token、字体、密钥泄漏、SQL 迁移、Block、作品 schema、认证、守卫
 ├─ scripts/                  check-env.mjs（check:env）/ verify-db.mjs（check:db）
 ├─ proxy.ts                  页面级守卫（Next 16 起 middleware 改名 proxy）：拦截 /admin/*，只验签名不做查库
+├─ 前台说明                  页面强制动态渲染；模块类型用发布态严格校验；媒体做预览保护（禁拖拽/无下载入口/只输出优化尺寸）
 ├─ components.json           shadcn/ui 配置
 ├─ vitest.config.mts         jsdom + 原生 tsconfigPaths + server-only 测试替身
 ├─ tsconfig.json / next.config.ts / postcss.config.mjs / eslint.config.mjs
@@ -204,3 +214,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | Phase 4 上半：作品数据层与列表页 | 新增 `lib/slug.ts`（中文标题经 pinyin-pro 转拼音 slug，含去重）、`lib/projects/types.ts`、`server/queries/projects.ts`（列表/分类/详情/已占 slug；模块读取走草稿态并在单个模块解析失败时降级跳过）、`server/actions/projects.ts`（七个写入动作，全部经 requireAdmin；发布走严格校验）、`components/admin/ProjectList.tsx`（dnd-kit 拖拽排序 + 键盘传感器、发布/精选开关、删除确认、新建后跳转编辑）。新增依赖：pinyin-pro、@dnd-kit/core、@dnd-kit/sortable、@dnd-kit/utilities。顺带清理：lint 0 警告，Vitest 默认环境改 node（仅组件测试用 jsdom），测试从 5.01s 降到 3.53s。测试 13 文件 88 用例。 |
 | 2026-09-11 | Phase 4 完成 | 新增 `lib/blocks/fields.ts`（FieldSpec 字段描述体系）、`components/admin/blocks/BlockDataForm.tsx`（通用表单渲染器）、`components/admin/MediaPicker.tsx`、`components/admin/ProjectEditor.tsx`、`app/admin/(studio)/projects/[id]/page.tsx`；注册表中为 14 种模块声明编辑字段；作品列表补齐搜索与筛选（筛选时自动禁用拖拽）。端到端实测（真实数据库）：拼音 slug 自动生成、无封面时发布被拒、写入 5 种模块并读回顺序一致、倒序保存后顺序确实改变、模块隐藏状态持久化、补封面后发布成功、删除后查不到。测试 13 文件 88 用例，lint 0 警告。 |
 | 2026-09-11 | Phase 5 完成 | 新增 `lib/site/types.ts`、`server/queries/{site,resume}.ts`、`server/actions/{site,resume}.ts`、`components/admin/{fields.jsx,AboutForm,SkillsManager,ContactManager,SiteSettingsForm,HomepageManager,ResumeManager}.tsx`；九个后台模块全部可用。简历模块在浏览器端用 pdf.js 把 PDF 逐页渲染成图片，原始 PDF 存进 portfolio-private 私有桶（公网无任何读取路径）。**同时修正 Next 16 的重大变更：middleware.ts 已弃用，迁移为 proxy.ts（导出函数改名 proxy），迁移后访问控制复测正常。** 新增依赖 pdfjs-dist 6.3.289。lint 0 警告 0 错误，测试 13 文件 88 用例。 |
+| 2026-09-11 | Phase 6 完成（前台） | 新增 `server/queries/public.ts`（前台读取层）、`components/blocks/*`（14 种模块的前台渲染，各写各的版式）、`components/site/{SiteHeader,SiteFooter,MediaGuard,ProjectCard,SiteSections}.tsx`、重写 `Hero.tsx`、新增 `app/(site)/` 全部页面与 `app/{sitemap,robots}.ts`，删除旧占位首页与已无用的 SectionTitle。首页区块顺序与显隐完全由数据库驱动。实测：首页/作品列表/作品详情/关于/联系全部 200 且内容命中；sitemap 含作品地址；robots 禁止收录 /admin；预览保护在真实媒体下验证（首页卡片与详情页封面均 draggable=false、无 download 属性、图片经 next/image 优化而非原图直链）。测试 13 文件 87 用例，lint 0 警告。 |

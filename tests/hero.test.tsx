@@ -2,7 +2,6 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { Hero } from '@/components/site/Hero'
-import { SectionTitle } from '@/components/site/SectionTitle'
 
 describe('Hero', () => {
   it('渲染姓名、角色与定位语', () => {
@@ -21,10 +20,3 @@ describe('Hero', () => {
   })
 })
 
-describe('SectionTitle', () => {
-  it('渲染为二级标题并带区块序号', () => {
-    render(<SectionTitle index="01" title="精选作品" />)
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent('精选作品')
-    expect(screen.getByText('01')).toBeInTheDocument()
-  })
-})
