@@ -19,7 +19,7 @@
 | 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` · `pnpm run check:env` · `pnpm run check:db` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 3 进行中** — shadcn/ui 已接入并完成命名对齐；后台外壳与九项导航、真实数据概览已完成；媒体库待建 |
+| 当前阶段 | **Phase 3 已完成** — 后台外壳与九项导航、真实数据概览、媒体库与直传上传通道 |
 
 ---
 
@@ -51,7 +51,7 @@ ZUOPINJI/
 │  └─ favicon.ico
 ├─ components/
 │  ├─ site/                 Hero.tsx / SectionTitle.tsx
-│  ├─ admin/                AdminNav.tsx（客户端，高亮当前页）/ ModulePlaceholder.tsx
+│  ├─ admin/                AdminNav.tsx（客户端导航）/ PageHeader.tsx（统一标题层级）/ ModulePlaceholder.tsx / MediaLibrary.tsx + media/upload.ts（浏览器直传与抽帧）
 │  └─ ui/                   shadcn/ui 生成物（button.tsx），仅后台使用
 ├─ lib/
 │  ├─ fonts.ts               FONT_STACKS / FONT_VARIABLES：字体唯一决策点，注入 <html>
@@ -64,7 +64,10 @@ ZUOPINJI/
 │  ├─ blocks/                Block 系统：schema.ts（唯一真源）/ types.ts / registry.ts
 │  ├─ schemas/               common.ts / project.ts
 │  └─ supabase/admin.ts      getAdminClient()（server-only）
-├─ server/queries/dashboard.ts  getDashboardStats()：概览页真实统计
+├─ server/
+│  ├─ queries/dashboard.ts   getDashboardStats()：概览页真实统计
+│  ├─ queries/media.ts       listMedia()：素材库列表
+│  └─ actions/media.ts       createUploadTicket / registerMedia / deleteMedia（均经 requireAdmin）
 ├─ supabase/                 migrations（0001 初始化、0002 存储桶）/ seed.sql
 ├─ tests/                    11 个测试文件：设计 token、字体、密钥泄漏、SQL 迁移、Block、作品 schema、认证、守卫
 ├─ scripts/                  check-env.mjs（check:env）/ verify-db.mjs（check:db）
@@ -98,7 +101,7 @@ ZUOPINJI/
 | 数据库迁移 | `supabase/migrations/*` + `supabase/seed.sql` | 建表、索引、触发器、RLS、种子内容 | 实现（Phase 1） |
 | Block 系统 | `lib/blocks/*` | 模块类型定义、校验、注册表（渲染组件在 Phase 6 接入） | 实现（Phase 1） |
 | 实体校验 | `lib/schemas/*` | 作品写入校验三档；其余实体随对应后台表单补齐 | 部分实现 |
-| 上传 | `server/actions/upload.ts` + `components/admin/UploadDropzone` | 签名直传三步流程 | 规划（Phase 3） |
+| 上传 | `server/actions/media.ts` + `components/admin/MediaLibrary.tsx` | 签名直传三步流程：签发票据 → 浏览器 PUT → 登记素材；含引用检查删除 | 实现（Phase 3） |
 | 后台界面 | `app/admin/*` + `components/admin/*` | 登录、外壳、Dashboard 占位、修改密码已实现；其余八个模块待建 | 部分实现 |
 
 ---
@@ -189,3 +192,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | shadcn/ui 接入与主题对齐 | 运行 `shadcn init`（新增 components.json、components/ui/button.tsx、lib/utils.ts，依赖 class-variance-authority、shadcn、tw-animate-css）。**该命令改写了 globals.css 与 layout.tsx**：注入了浅色主题变量与 Google Geist 字体。已重构收尾：① 品牌色 `--color-accent` 改名 `--color-brand`、灰色正文 `--color-muted` 改名 `--color-muted-foreground`，避开 shadcn 的 accent（悬停底色）与 muted（浅色背景）语义冲突；② shadcn 全部语义变量映射到深色调色板；③ 撤回 layout.tsx 的 Geist 注入，保留中文字体架构。产物 CSS 中已无 `oklch(1 0 0)` 浅色默认值。测试 12 文件 77 用例。 |
 | 2026-09-11 | Phase 3 后台外壳完成 | 新增 `lib/admin/nav.ts`（九项导航单一来源）、`components/admin/{AdminNav,ModulePlaceholder}.tsx`、`lib/format.ts`、`server/queries/dashboard.ts`；重写后台外壳（桌面侧边栏 + 移动端横向滚动导航 + 退出登录）与概览页（作品/素材/站点内容三组真实统计 + 最近更新列表）；补建七个模块页避免 404。实测：未登录九个模块全部 307 跳转；自签会话令牌后九个模块全部 200 且品牌与导航齐全；概览页渲染真实数据（含示例作品）；服务端日志无错误。 |
 | 2026-09-11 | 字体层重做 + 登录页视觉 | 用户实测反馈「界面难看」。根因是中文使用 Windows 系统字体（微软雅黑）+ 登录页误用 96px 区块标题。接入 `@fontsource-variable/noto-serif-sc`（标题衬线）与 `@fontsource-variable/noto-sans-sc`（正文），自托管不依赖 Google Fonts；可变字体 6.1MB 对比静态 83MB。字体栈改为 TS 单一来源、以 CSS 变量注入 `<html>`，消除此前的 CSS/TS 重复。重做登录页：品牌页眉、衬线大标题、无边框下划线输入框、实心按钮、顶部径向光晕。产物含 202 个 woff2 分片与 unicode-range，CSS 215KB。 |
+| 2026-09-11 | Phase 3 完成（媒体库与直传） | 新增 `lib/media/{constants,types}.ts`、`server/actions/media.ts`（createUploadTicket / registerMedia / deleteMedia）、`server/queries/media.ts`、`components/admin/{PageHeader,MediaLibrary}.tsx` 与 `components/admin/media/upload.ts`；`next.config.ts` 开放 Supabase Storage 域名给 next/image；后台外壳、概览页、占位页、设置页统一到同一套视觉语言。直传实测（真实数据库+真实存储）：签发 → 纯 PUT（不带任何密钥）→ 登记 → 被引用时拒绝删除并列出引用来源 → 取消引用后删除成功 → 数据库行与存储对象均清除；白名单外 MIME 与超限体积在票据阶段被拒。测试 12 文件 79 用例。 |

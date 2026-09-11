@@ -1,4 +1,5 @@
 import type { AdminNavItem } from '@/lib/admin/nav'
+import { PageHeader } from './PageHeader'
 
 /**
  * 尚未实现的模块占位。
@@ -17,12 +18,8 @@ export function ModulePlaceholder({
 }) {
   return (
     <div>
-      <p className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground">
-        {item.en}
-      </p>
-      <h1 className="mt-4 font-display text-section text-ink">{item.zh}</h1>
-      <p className="mt-8 max-w-2xl text-body text-muted-foreground">{description}</p>
-      <p className="mt-6 text-meta font-mono uppercase tracking-[0.2em] text-brand">
+      <PageHeader eyebrow={item.en} title={item.zh} description={description} />
+      <p className="mt-10 inline-block border border-line px-4 py-2 text-meta font-mono uppercase tracking-[0.24em] text-brand">
         计划于 {phase} 实现
       </p>
     </div>
