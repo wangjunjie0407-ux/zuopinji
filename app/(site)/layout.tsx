@@ -23,7 +23,13 @@ export default async function SiteLayout({
       {/* 在 body 解析前打标记，避免「先显示再隐藏」的闪烁。JS 被禁用时不会设置，内容照常显示。 */}
       <script
         dangerouslySetInnerHTML={{
-          __html: "document.documentElement.dataset.revealReady='1'",
+          // 第一句打标记让 CSS 隐藏待显现元素；第二句是自愈兜底 ——
+          // 3 秒后如果动效逻辑还没启动（JS 被缓存成旧版本、加载失败等），
+          // 就把标记撤掉，内容立刻全部可见。
+          // 动效可以有失败模式，「整页空白」不能有。
+          __html:
+            "document.documentElement.dataset.revealReady='1';" +
+            "setTimeout(function(){if(document.documentElement.dataset.revealActive!=='1'){delete document.documentElement.dataset.revealReady;}},3000);",
         }}
       />
       <MediaGuard />

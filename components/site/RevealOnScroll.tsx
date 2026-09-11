@@ -21,6 +21,9 @@ export function RevealOnScroll() {
     const targets = Array.from(
       document.querySelectorAll<HTMLElement>('[data-reveal], [data-reveal-media]'),
     )
+    // 告诉布局里的兜底脚本「动效逻辑已启动」，避免它撤销隐藏标记
+    document.documentElement.dataset.revealActive = '1'
+
     if (targets.length === 0) return
 
     const revealAll = () => {
