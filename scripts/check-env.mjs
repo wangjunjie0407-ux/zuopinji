@@ -9,17 +9,23 @@
 import { readFileSync } from 'node:fs'
 import { createClient } from '@supabase/supabase-js'
 
-const envPath = new URL('../.env.local', import.meta.url)
 const env = {}
-for (const line of readFileSync(envPath, 'utf8').split(/\r?\n/)) {
-  const m = line.match(/^([A-Z0-9_]+)=(.*)$/)
-  if (m) env[m[1]] = m[2].trim()
+for (const line of readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/)) {
+  const match = line.match(/^([A-Z0-9_]+)=(.*)$/)
+  if (match) env[match[1]] = match[2].trim()
 }
 
 let failed = false
-const ok = (msg) => console.log('  ✓ ' + msg)
-const bad = (msg) => { failed = true; console.log('  ✗ ' + msg) }
-const shape = (v) => (v ? v.slice(0, 9) + '…（' + v.length + ' 字符）' : '未填写')
+function ok(message) {
+  console.log('  ✓ ' + message)
+}
+function bad(message) {
+  failed = true
+  console.log('  ✗ ' + message)
+}
+function shape(value) {
+  return value ? value.slice(0, 9) + '…（' + value.length + ' 字符）' : '未填写'
+}
 
 console.log('\n[1] 变量是否填写')
 const url = env.NEXT_PUBLIC_SUPABASE_URL
@@ -27,20 +33,22 @@ const key = env.SUPABASE_SERVICE_ROLE_KEY
 const sessionSecret = env.ADMIN_SESSION_SECRET
 const adminPassword = env.ADMIN_PASSWORD
 
-url ? ok('NEXT_PUBLIC_SUPABASE_URL = ' + url) : bad('NEXT_PUBLIC_SUPABASE_URL 未填写')
-key ? ok('SUPABASE_SERVICE_ROLE_KEY = ' + shape(key)) : bad('SUPABASE_SERVICE_ROLE_KEY 未填写')
-sessionSecret && sessionSecret.length >= 32
-  ? ok('ADMIN_SESSION_SECRET = ' + sessionSecret.length + ' 字符')
-  : bad('ADMIN_SESSION_SECRET 缺失或过短（需要 32 字符以上）')
-adminPassword && adminPassword.length >= 8
-  ? ok('ADMIN_PASSWORD = ' + adminPassword.length + ' 字符')
-  : bad('ADMIN_PASSWORD 缺失或过短（建议 8 字符以上）—— 这是后台登录密码，仅用于首次初始化')
+if (url) ok('NEXT_PUBLIC_SUPABASE_URL = ' + url)
+else bad('NEXT_PUBLIC_SUPABASE_URL 未填写')
+
+if (key) ok('SUPABASE_SERVICE_ROLE_KEY = ' + shape(key))
+else bad('SUPABASE_SERVICE_ROLE_KEY 未填写')
+
+if (sessionSecret && sessionSecret.length >= 32) ok('ADMIN_SESSION_SECRET = ' + sessionSecret.length + ' 字符')
+else bad('ADMIN_SESSION_SECRET 缺失或过短（需要 32 字符以上）')
+
+if (adminPassword && adminPassword.length >= 8) ok('ADMIN_PASSWORD = ' + adminPassword.length + ' 字符')
+else bad('ADMIN_PASSWORD 缺失或过短（建议 8 字符以上）—— 这是后台登录密码，仅用于首次初始化')
 
 console.log('\n[2] 地址格式')
 const urlOk = Boolean(url && /^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))
-urlOk
-  ? ok('Project URL 格式正确')
-  : bad('Project URL 应为 https://xxxx.supabase.co，不要带 /rest/v1/ 或结尾斜杠')
+if (urlOk) ok('Project URL 格式正确')
+else bad('Project URL 应为 https://xxxx.supabase.co，不要带 /rest/v1/ 或结尾斜杠')
 
 console.log('\n[3] 密钥类型（关键：必须是服务端密钥，不是 anon / publishable）')
 let keyOk = false
@@ -52,8 +60,12 @@ if (key && key.startsWith('sb_secret_')) {
 } else if (key && key.startsWith('eyJ')) {
   try {
     const payload = JSON.parse(Buffer.from(key.split('.')[1], 'base64').toString('utf8'))
-    if (payload.role === 'service_role') { keyOk = true; ok('识别为旧版 JWT，role = service_role，权限正确') }
-    else bad('识别为旧版 JWT，但 role = ' + payload.role + '。请改用 service_role 那一行')
+    if (payload.role === 'service_role') {
+      keyOk = true
+      ok('识别为旧版 JWT，role = service_role，权限正确')
+    } else {
+      bad('识别为旧版 JWT，但 role = ' + payload.role + '。请改用 service_role 那一行')
+    }
   } catch {
     bad('密钥像是 JWT 但无法解析，可能复制不完整')
   }
@@ -72,17 +84,17 @@ if (urlOk && keyOk) {
     const { error } = await supabase.auth.admin.listUsers({ page: 1, perPage: 1 })
     if (error) bad('调用 Auth 管理接口失败：' + error.message)
     else ok('Auth 管理接口可用，地址与密钥都正确且具备管理权限')
-  } catch (e) {
-    bad('连接失败：' + (e?.message ?? String(e)))
+  } catch (error) {
+    bad('连接失败：' + (error?.message ?? String(error)))
   }
 
   try {
     const { data: buckets, error } = await supabase.storage.listBuckets()
     if (error) bad('Storage 不可用：' + error.message)
     else if (!buckets || buckets.length === 0) ok('Storage 可用，但还没有任何桶（0002_storage.sql 尚未执行）')
-    else ok('Storage 可用，现有桶：' + buckets.map((b) => b.name).join(', '))
-  } catch (e) {
-    bad('Storage 检查失败：' + (e?.message ?? String(e)))
+    else ok('Storage 可用，现有桶：' + buckets.map((bucket) => bucket.name).join(', '))
+  } catch (error) {
+    bad('Storage 检查失败：' + (error?.message ?? String(error)))
   }
 } else {
   console.log('  – URL 或密钥有问题，跳过连通性测试')

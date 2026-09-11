@@ -1,18 +1,24 @@
 import type { Metadata } from 'next'
-import { ModulePlaceholder } from '@/components/admin/ModulePlaceholder'
-import { getNavItem } from '@/lib/admin/nav'
+import { PageHeader } from '@/components/admin/PageHeader'
+import { ProjectList } from '@/components/admin/ProjectList'
+import { listCategories, listProjects } from '@/server/queries/projects'
 
 export const metadata: Metadata = {
-  title: 'projects · 作品集后台',
+  title: '作品 · 作品集后台',
   robots: { index: false, follow: false },
 }
 
-export default function Page() {
+export default async function AdminProjectsPage() {
+  const [projects, categories] = await Promise.all([listProjects(), listCategories()])
+
   return (
-    <ModulePlaceholder
-      item={getNavItem('/admin/projects')}
-      phase="Phase 4"
-      description="新建、编辑、排序、发布与隐藏作品，以及作品详情页的模块化内容编辑。"
-    />
+    <div>
+      <PageHeader
+        eyebrow="Projects"
+        title="作品"
+        description="新建、编辑、排序与发布作品。拖动左侧手柄可以调整顺序。"
+      />
+      <ProjectList projects={projects} categories={categories} />
+    </div>
   )
 }

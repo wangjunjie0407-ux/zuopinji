@@ -16,7 +16,8 @@ export default defineConfig({
     },
   },
   test: {
-    environment: 'jsdom',
+    // 默认 node 环境：绝大多数测试不需要 DOM，只有组件测试单独声明 jsdom
+    environment: 'node',
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.ts', 'tests/**/*.test.tsx'],
   },
