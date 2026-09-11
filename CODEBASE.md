@@ -54,7 +54,7 @@ ZUOPINJI/
 │  ├─ admin/                AdminNav.tsx（客户端，高亮当前页）/ ModulePlaceholder.tsx
 │  └─ ui/                   shadcn/ui 生成物（button.tsx），仅后台使用
 ├─ lib/
-│  ├─ fonts.ts               字体唯一收敛点：FONT_STACKS / FONT_CLASS
+│  ├─ fonts.ts               FONT_STACKS / FONT_VARIABLES：字体唯一决策点，注入 <html>
 │  ├─ auth/
 │  │  ├─ password.ts         argon2id 哈希与校验 + ensureAdminInitialized()（server-only）
 │  │  ├─ session.ts          JWT 签发与校验（不加 server-only，middleware 共用）
@@ -87,7 +87,7 @@ ZUOPINJI/
 | 模块 | 路径 | 职责 | 状态 |
 |---|---|---|---|
 | 设计 token | `app/globals.css` | 颜色、字号、间距、动效时长、reduced-motion 降级 | 实现 |
-| 字体收敛点 | `lib/fonts.ts` | 系统字体兜底栈；Phase 6 换成自托管子集的唯一入口 | 实现 |
+| 字体收敛点 | `lib/fonts.ts` | 自托管中文可变字体（标题衬线 / 正文无衬线）+ 系统兜底栈；以 CSS 变量注入 `<html>` | 实现 |
 | 数据访问 | `lib/supabase/admin.ts` | 唯一数据入口，`server-only`，禁止客户端引用 | 实现（骨架） |
 | 前台展示 | `components/site/*` | Hero、SectionTitle | 实现（占位） |
 | 测试 | `tests/*` + `vitest.config.mts` | 单元测试与构建产物安全检查 | 实现 |
@@ -188,3 +188,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | Phase 2 完成 | 认证打通：argon2id 密码哈希（测试断言哈希前缀为 $argon2id$）、jose JWT 会话（7 天）、middleware 页面级守卫、requireAdmin 数据级守卫、IP 哈希登录限流（15 分钟 5 次）、/admin/login 登录页、后台外壳与 Dashboard 占位、/admin/settings 修改密码（session_version+1 使旧会话立即失效）。实测：未登录访问 /admin 与 /admin/settings 均 307 跳转登录页；真实数据库完成密码初始化与校验闭环；构建产物中检索不到任何真实密钥值。测试 11 文件 74 用例。新增依赖：jose、@node-rs/argon2。 |
 | 2026-09-11 | shadcn/ui 接入与主题对齐 | 运行 `shadcn init`（新增 components.json、components/ui/button.tsx、lib/utils.ts，依赖 class-variance-authority、shadcn、tw-animate-css）。**该命令改写了 globals.css 与 layout.tsx**：注入了浅色主题变量与 Google Geist 字体。已重构收尾：① 品牌色 `--color-accent` 改名 `--color-brand`、灰色正文 `--color-muted` 改名 `--color-muted-foreground`，避开 shadcn 的 accent（悬停底色）与 muted（浅色背景）语义冲突；② shadcn 全部语义变量映射到深色调色板；③ 撤回 layout.tsx 的 Geist 注入，保留中文字体架构。产物 CSS 中已无 `oklch(1 0 0)` 浅色默认值。测试 12 文件 77 用例。 |
 | 2026-09-11 | Phase 3 后台外壳完成 | 新增 `lib/admin/nav.ts`（九项导航单一来源）、`components/admin/{AdminNav,ModulePlaceholder}.tsx`、`lib/format.ts`、`server/queries/dashboard.ts`；重写后台外壳（桌面侧边栏 + 移动端横向滚动导航 + 退出登录）与概览页（作品/素材/站点内容三组真实统计 + 最近更新列表）；补建七个模块页避免 404。实测：未登录九个模块全部 307 跳转；自签会话令牌后九个模块全部 200 且品牌与导航齐全；概览页渲染真实数据（含示例作品）；服务端日志无错误。 |
+| 2026-09-11 | 字体层重做 + 登录页视觉 | 用户实测反馈「界面难看」。根因是中文使用 Windows 系统字体（微软雅黑）+ 登录页误用 96px 区块标题。接入 `@fontsource-variable/noto-serif-sc`（标题衬线）与 `@fontsource-variable/noto-sans-sc`（正文），自托管不依赖 Google Fonts；可变字体 6.1MB 对比静态 83MB。字体栈改为 TS 单一来源、以 CSS 变量注入 `<html>`，消除此前的 CSS/TS 重复。重做登录页：品牌页眉、衬线大标题、无边框下划线输入框、实心按钮、顶部径向光晕。产物含 202 个 woff2 分片与 unicode-range，CSS 215KB。 |

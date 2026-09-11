@@ -62,10 +62,7 @@
    颜色字面量只在这里出现一次，@theme inline 负责生成工具类。
    ============================================================ */
 :root {
-  --font-display-stack: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    "Noto Sans SC", system-ui, sans-serif;
-  --font-body-stack: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
-    "Noto Sans SC", system-ui, sans-serif;
+  /* 字体栈由 lib/fonts.ts 定义并注入到 <html>，此处不再重复声明 */
 
   color-scheme: dark;
 

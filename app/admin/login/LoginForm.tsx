@@ -8,16 +8,17 @@ export function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(loginAction, INITIAL_LOGIN_STATE)
 
   return (
-    <form action={formAction} className="w-full max-w-sm">
+    <form action={formAction} className="w-full">
       <input type="hidden" name="next" value={next} />
 
       <label
         htmlFor="password"
-        className="block text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground"
+        className="block text-meta font-mono uppercase tracking-[0.3em] text-muted-foreground"
       >
         管理密码
       </label>
 
+      {/* 只要下划线，不要方框：编辑式排版里输入框不需要边框 */}
       <input
         id="password"
         name="password"
@@ -25,11 +26,11 @@ export function LoginForm({ next }: { next: string }) {
         autoComplete="current-password"
         autoFocus
         required
-        className="mt-4 w-full border border-line bg-surface px-4 py-3 text-body text-ink outline-none focus:border-ink"
+        className="mt-5 w-full border-0 border-b border-line bg-transparent pb-4 font-display text-[30px] leading-none tracking-[0.25em] text-ink outline-none transition-colors duration-200 focus:border-ink"
       />
 
       {state.error ? (
-        <p role="alert" className="mt-4 text-body text-red-400">
+        <p role="alert" className="mt-5 text-body text-destructive">
           {state.error}
         </p>
       ) : null}
@@ -37,7 +38,7 @@ export function LoginForm({ next }: { next: string }) {
       <button
         type="submit"
         disabled={pending}
-        className="mt-8 w-full border border-ink px-4 py-3 text-meta font-mono uppercase tracking-[0.2em] text-ink transition-colors duration-200 hover:bg-ink hover:text-bg disabled:opacity-50"
+        className="mt-12 w-full cursor-pointer bg-ink px-6 py-5 text-meta font-mono uppercase tracking-[0.3em] text-bg transition-colors duration-200 hover:bg-brand disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? '验证中…' : '进入后台'}
       </button>
