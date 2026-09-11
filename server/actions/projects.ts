@@ -144,11 +144,29 @@ export async function setProjectPublished(
     })
 
     if (!validation.success) {
+      // 把 Zod 的字段名翻译成人话 —— 直接抛 coverImageUrl 这种名字，用户看不懂该去改哪里
+      const FIELD_LABELS: Record<string, string> = {
+        coverImageUrl: '封面图',
+        blocks: '内容模块',
+        title: '作品标题',
+        slug: '地址',
+      }
       const issue = validation.error.issues[0]
-      const where = issue?.path?.slice(-1)[0]
+      const field = String(issue?.path?.slice(-1)[0] ?? '')
+      const label = FIELD_LABELS[field]
+
+      const hint =
+        field === 'coverImageUrl'
+          ? '到「封面图」选一张图片，点「保存」，再点「发布」。'
+          : field === 'blocks'
+            ? '到下面的「内容模块」至少添加一个模块，点「保存」，再点「发布」。'
+            : '补全后点「保存」，再点「发布」。'
+
       return {
         ok: false,
-        error: `还不能发布：${issue?.message ?? '内容不完整'}${where ? `（${String(where)}）` : ''}`,
+        error: label
+          ? `还不能发布：缺少${label}。${hint}`
+          : `还不能发布：${issue?.message ?? '内容不完整'}`,
       }
     }
   }

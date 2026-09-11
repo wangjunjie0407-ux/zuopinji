@@ -104,7 +104,16 @@ function SortableRow({
           type="button"
           disabled={busy}
           onClick={() => onToggleFeatured(project)}
-          className={actionClass + (project.featured ? ' border-brand text-brand' : '')}
+          title={
+            project.published
+              ? '在首页「精选作品」区块中展示'
+              : '草稿不会出现在前台，先发布再设精选才有意义'
+          }
+          className={
+            actionClass +
+            (project.featured ? ' border-brand text-brand' : '') +
+            (project.published ? '' : ' opacity-50')
+          }
         >
           {project.featured ? '已精选' : '设为精选'}
         </button>
