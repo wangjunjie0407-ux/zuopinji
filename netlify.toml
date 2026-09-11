@@ -1,0 +1,16 @@
+# Netlify 部署配置
+#
+# Next.js 由 Netlify 的 Next.js Runtime 自动接管（App Router、Server Actions、
+# 动态路由、图片优化都包含在内），因此这里只需要声明构建命令与产物目录。
+#
+# 关键提醒：NEXT_PUBLIC_SUPABASE_URL 必须在**首次构建之前**就配置在环境变量里。
+# next.config.ts 会在构建时读取它来生成图片域名白名单；构建时若为空，
+# 白名单就是空的，部署出去后整站图片都加载不出来。
+
+[build]
+  command = "pnpm run build"
+  publish = ".next"
+
+[build.environment]
+  # Next.js 16 要求 Node >= 20.9
+  NODE_VERSION = "22"
