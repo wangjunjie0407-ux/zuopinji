@@ -1,26 +1,85 @@
 @import "tailwindcss";
 
+@theme {
+  /* 颜色：近黑基底 + 暖白文字 */
+  --color-bg: #0b0b0b;
+  --color-surface: #121212;
+  --color-surface-2: #171717;
+  --color-ink: #f2f0ea;
+  --color-muted: #969696;
+  --color-line: rgba(242, 240, 234, 0.12);
+  --color-accent: #c8a24a;
+
+  /* 字体：全部走变量，Phase 6 换子集字体时只改这里 */
+  --font-display: var(--font-display-stack);
+  --font-body: var(--font-body-stack);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* 字号层级（PROJECT_PLAN 7.3） */
+  --text-hero: clamp(64px, 10vw, 180px);
+  --text-hero--line-height: 0.92;
+  --text-hero--letter-spacing: -0.02em;
+
+  --text-section: clamp(40px, 6vw, 96px);
+  --text-section--line-height: 1;
+  --text-section--letter-spacing: -0.01em;
+
+  --text-project: clamp(32px, 4vw, 72px);
+  --text-project--line-height: 1.05;
+
+  --text-body: 18px;
+  --text-body--line-height: 1.7;
+
+  --text-meta: 12px;
+  --text-meta--line-height: 1.4;
+  --text-meta--letter-spacing: 0.08em;
+
+  /* 间距节奏：桌面 96–180px，移动 64–96px */
+  --spacing-section: clamp(96px, 12vw, 180px);
+  --spacing-section-sm: clamp(64px, 8vw, 96px);
+
+  /* 动效时长（PROJECT_PLAN 7.5） */
+  --duration-micro: 160ms;
+  --duration-hover: 280ms;
+  --duration-reveal: 700ms;
+  --duration-hero: 1000ms;
+  --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --font-display-stack: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", system-ui, sans-serif;
+  --font-body-stack: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
+    "Noto Sans SC", system-ui, sans-serif;
+
+  color-scheme: dark;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  background-color: var(--color-bg);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+*:focus-visible {
+  outline: 2px solid var(--color-ink);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
