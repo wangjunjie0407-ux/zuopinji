@@ -172,7 +172,7 @@ describe('数据库约束与代码定义一致', () => {
       join(process.cwd(), 'supabase', 'migrations', '0001_init.sql'),
       'utf8',
     )
-    const match = sql.match(/check \(type in \(([^)]*)\)\)/s)
+    const match = sql.match(/check \(type in \(([\s\S]*?)\)\)/)
     expect(match, '未能在迁移文件中找到 project_blocks.type 的 CHECK 约束').not.toBeNull()
 
     const inSql = [...match![1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]).sort()
