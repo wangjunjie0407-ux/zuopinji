@@ -1,5 +1,6 @@
 import { MediaGuard } from '@/components/site/MediaGuard'
 import { SiteFooter } from '@/components/site/SiteFooter'
+import { RevealOnScroll } from '@/components/site/RevealOnScroll'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { SkipLink } from '@/components/site/SkipLink'
 import { getSiteSettings, listContactChannels } from '@/server/queries/site'
@@ -19,7 +20,14 @@ export default async function SiteLayout({
 
   return (
     <>
+      {/* 在 body 解析前打标记，避免「先显示再隐藏」的闪烁。JS 被禁用时不会设置，内容照常显示。 */}
+      <script
+        dangerouslySetInnerHTML={{
+          __html: "document.documentElement.dataset.revealReady='1'",
+        }}
+      />
       <MediaGuard />
+      <RevealOnScroll />
       <SkipLink />
       <SiteHeader siteTitle={settings.siteTitle} />
       <main id="main">{children}</main>

@@ -60,17 +60,17 @@ export function Hero({
       )}
 
       <div className="relative z-10 mx-auto w-full max-w-[1600px]">
-        <p className="text-meta font-mono uppercase tracking-[0.3em] text-brand">{role}</p>
+        <p className="hero-line text-meta font-mono uppercase tracking-[0.3em] text-brand" style={{ animationDelay: '0ms' }}>{role}</p>
 
-        <h1 className="mt-6 font-display text-hero leading-[0.95] tracking-[-0.02em] text-ink">
+        <h1 className="hero-line mt-6 font-display text-hero leading-[0.95] tracking-[-0.02em] text-ink" style={{ animationDelay: '120ms' }}>
           {name}
         </h1>
 
-        <p className="mt-8 max-w-2xl text-body leading-relaxed text-muted-foreground">
+        <p className="hero-line mt-8 max-w-2xl text-body leading-relaxed text-muted-foreground" style={{ animationDelay: '260ms' }}>
           {tagline}
         </p>
 
-        <div className="mt-12 flex flex-wrap gap-4">
+        <div className="hero-line mt-12 flex flex-wrap gap-4" style={{ animationDelay: '400ms' }}>
           <Link
             href="/work"
             className="cursor-pointer bg-ink px-7 py-4 text-meta font-mono uppercase tracking-[0.26em] text-bg transition-colors duration-200 hover:bg-brand"

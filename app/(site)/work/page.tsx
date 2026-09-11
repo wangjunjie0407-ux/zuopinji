@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ProjectCard } from '@/components/site/ProjectCard'
+import { revealDelay } from '@/lib/reveal'
 import { listPublicProjects } from '@/server/queries/public'
 import { getSiteSettings } from '@/server/queries/site'
 
@@ -66,7 +67,7 @@ export default async function WorkPage({
       ) : (
         <ul className="mt-20 grid gap-x-8 gap-y-20 md:grid-cols-2">
           {visible.map((project, index) => (
-            <li key={project.id}>
+            <li key={project.id} data-reveal style={revealDelay(index, 80)}>
               <ProjectCard project={project} index={index} />
             </li>
           ))}

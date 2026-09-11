@@ -47,7 +47,7 @@ export default async function ProjectDetailPage({
   return (
     <article>
       {/* 封面 */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface">
+      <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface" data-reveal data-reveal-media>
         {project.coverImageUrl ? (
           <Image
             src={project.coverImageUrl}
@@ -62,7 +62,7 @@ export default async function ProjectDetailPage({
       </div>
 
       <header className="mx-auto max-w-[1600px] px-6 pt-16 md:px-10 md:pt-24">
-        <h1 className="font-display text-[clamp(40px,6vw,110px)] leading-[1.02] tracking-[-0.02em] text-ink">
+        <h1 className="font-display text-[clamp(40px,6vw,110px)] leading-[1.02] tracking-[-0.02em] text-ink" data-reveal>
           {project.title}
         </h1>
         {project.subtitle ? (
@@ -77,7 +77,7 @@ export default async function ProjectDetailPage({
           </p>
         ) : null}
 
-        <dl className="mt-14 grid gap-px border border-line bg-line sm:grid-cols-2">
+        <dl className="mt-14 grid gap-px border border-line bg-line sm:grid-cols-2" data-reveal>
           {project.role.length > 0 ? (
             <div className="bg-bg px-6 py-6">
               <dt className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
@@ -97,7 +97,7 @@ export default async function ProjectDetailPage({
         </dl>
 
         {project.summary ? (
-          <p className="mt-12 max-w-[62ch] whitespace-pre-line text-body leading-[1.95] text-muted-foreground">
+          <p data-reveal className="mt-12 max-w-[62ch] whitespace-pre-line text-body leading-[1.95] text-muted-foreground">
             {project.summary}
           </p>
         ) : null}

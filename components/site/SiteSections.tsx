@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { revealDelay } from '@/lib/reveal'
 import { ProjectCard } from './ProjectCard'
 import type { AboutProfile, ContactChannel, Skill, WorkflowStep } from '@/lib/site/types'
 import type { PublicProjectCard } from '@/server/queries/public'
@@ -15,7 +16,7 @@ function Wrap({ children }: { children: React.ReactNode }) {
 function Intro({ title, subtitle }: { title?: string | null; subtitle?: string | null }) {
   if (!title) return null
   return (
-    <div className="mb-14 md:mb-20">
+    <div className="mb-14 md:mb-20" data-reveal>
       <h2 className="font-display text-section leading-[1.08] text-ink">{title}</h2>
       {subtitle ? (
         <p className="mt-6 max-w-[52ch] text-body leading-relaxed text-muted-foreground">
@@ -42,7 +43,7 @@ export function SelectedWorks({
       <Intro title={title ?? '精选作品'} subtitle={subtitle} />
       <ul className="grid gap-x-8 gap-y-20 md:grid-cols-2">
         {projects.map((project, index) => (
-          <li key={project.id} className={index % 3 === 0 ? 'md:col-span-2' : ''}>
+          <li key={project.id} data-reveal style={revealDelay(index)} className={index % 3 === 0 ? 'md:col-span-2' : ''}>
             <ProjectCard project={project} index={index} />
           </li>
         ))}
@@ -75,6 +76,8 @@ export function Workflow({
         {steps.map((step, index) => (
           <li
             key={step.id}
+            data-reveal
+            style={revealDelay(index, 60)}
             className="grid gap-3 border-b border-line py-6 md:grid-cols-[72px_220px_1fr] md:gap-8 md:py-7"
           >
             <span className="text-meta font-mono tracking-[0.2em] text-brand">
@@ -101,7 +104,7 @@ export function AboutPreview({ about }: { about: AboutProfile }) {
     <Wrap>
       <div className="grid items-start gap-12 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:gap-20">
         {about.portraitUrl ? (
-          <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface">
+          <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface" data-reveal data-reveal-media>
             <Image
               src={about.portraitUrl}
               alt=""
@@ -115,7 +118,7 @@ export function AboutPreview({ about }: { about: AboutProfile }) {
           <div aria-hidden />
         )}
 
-        <div>
+        <div data-reveal style={revealDelay(1)}>
           <h2 className="font-display text-section leading-[1.1] text-ink">
             {about.headline ?? '关于我'}
           </h2>
@@ -163,8 +166,8 @@ export function SkillsGrid({ skills, title }: { skills: Skill[]; title?: string 
     <Wrap>
       <Intro title={title ?? '技能与工具'} />
       <div className="grid gap-12 sm:grid-cols-2 lg:grid-cols-4">
-        {[...groups.entries()].map(([groupName, items]) => (
-          <div key={groupName}>
+        {[...groups.entries()].map(([groupName, items], index) => (
+          <div key={groupName} data-reveal style={revealDelay(index, 70)}>
             <h3 className="text-meta font-mono uppercase tracking-[0.26em] text-muted-foreground">
               {groupName}
             </h3>
@@ -185,7 +188,7 @@ export function SkillsGrid({ skills, title }: { skills: Skill[]; title?: string 
 export function ContactSection({ channels }: { channels: ContactChannel[] }) {
   return (
     <Wrap>
-      <h2 className="font-display text-[clamp(44px,6vw,110px)] leading-[1.02] tracking-[-0.02em] text-ink">
+      <h2 className="font-display text-[clamp(44px,6vw,110px)] leading-[1.02] tracking-[-0.02em] text-ink" data-reveal>
         一起做点
         <br />
         值得记住的东西
@@ -193,8 +196,8 @@ export function ContactSection({ channels }: { channels: ContactChannel[] }) {
 
       {channels.length > 0 ? (
         <ul className="mt-16 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-          {channels.map((channel) => (
-            <li key={channel.id} className="bg-bg px-6 py-7">
+          {channels.map((channel, index) => (
+            <li key={channel.id} className="bg-bg px-6 py-7" data-reveal style={revealDelay(index, 70)}>
               <p className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
                 {channel.label}
               </p>
