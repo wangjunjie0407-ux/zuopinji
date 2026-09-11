@@ -100,6 +100,14 @@ function SortableRow({
       </div>
 
       <div className="flex shrink-0 items-center gap-2">
+        <span
+          className={
+            'mr-1 text-meta font-mono uppercase tracking-[0.18em] ' +
+            (project.published ? 'text-brand' : 'text-muted-foreground')
+          }
+        >
+          {project.published ? '已发布' : '草稿'}
+        </span>
         <button
           type="button"
           disabled={busy}
@@ -115,7 +123,7 @@ function SortableRow({
             (project.published ? '' : ' opacity-50')
           }
         >
-          {project.featured ? '已精选' : '设为精选'}
+          {project.featured ? '取消精选' : '设为精选'}
         </button>
         <button
           type="button"
@@ -123,7 +131,7 @@ function SortableRow({
           onClick={() => onTogglePublish(project)}
           className={actionClass + (project.published ? ' border-brand text-brand' : '')}
         >
-          {project.published ? '已发布' : '草稿'}
+          {project.published ? '取消发布' : '发布'}
         </button>
         <Link href={`/admin/projects/${project.id}`} className={actionClass}>
           编辑

@@ -384,16 +384,29 @@ export function ProjectEditor({
         >
           {saving ? '保存中…' : '保存'}
         </button>
+        {/* 状态与动作分开写。原来按钮显示「已发布」而点击是取消发布，
+            用户读到的字面意思与实际效果相反，是反复误操作的根源。 */}
+        <span
+          className={
+            'text-meta font-mono uppercase tracking-[0.2em] ' +
+            (project.published ? 'text-brand' : 'text-muted-foreground')
+          }
+        >
+          当前状态：{project.published ? '已发布' : '草稿'}
+        </span>
+
         <button
           type="button"
           onClick={() => void handleTogglePublish()}
           disabled={publishing}
           className={
             'cursor-pointer border px-5 py-3 text-meta font-mono uppercase tracking-[0.24em] transition-colors duration-200 disabled:opacity-60 ' +
-            (project.published ? 'border-brand text-brand' : 'border-line text-muted-foreground hover:border-ink hover:text-ink')
+            (project.published
+              ? 'border-line text-muted-foreground hover:border-ink hover:text-ink'
+              : 'border-brand text-brand hover:bg-brand hover:text-bg')
           }
         >
-          {project.published ? '已发布' : '发布'}
+          {publishing ? '处理中…' : project.published ? '取消发布' : '发布'}
         </button>
         <span className="text-meta font-mono text-muted-foreground">
           /work/{meta.slug}
