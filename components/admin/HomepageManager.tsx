@@ -15,13 +15,11 @@ import {
 import {
   buttonClass,
   inputClass,
-  labelClass,
   MediaField,
   moveItem,
   primaryButtonClass,
   SaveBar,
   SelectField,
-  TextAreaField,
   TextField,
 } from './fields'
 
