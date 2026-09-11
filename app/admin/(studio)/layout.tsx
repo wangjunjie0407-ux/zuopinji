@@ -1,7 +1,13 @@
 import Link from 'next/link'
 import { redirect } from 'next/navigation'
+import { AdminNav } from '@/components/admin/AdminNav'
 import { getAdminSession } from '@/lib/auth/guard'
 import { logoutAction } from './actions'
+
+const brandClass =
+  'text-meta font-mono uppercase tracking-[0.2em] text-ink'
+const actionClass =
+  'text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-ink'
 
 export default async function StudioLayout({
   children,
@@ -11,38 +17,45 @@ export default async function StudioLayout({
   if (!session) redirect('/admin/login')
 
   return (
-    <div className="mx-auto flex min-h-screen max-w-[1600px] flex-col px-6 md:px-10">
-      <header className="flex items-center justify-between border-b border-line py-6">
-        <Link
-          href="/admin"
-          className="text-meta font-mono uppercase tracking-[0.2em] text-ink"
-        >
-          Portfolio Studio
-        </Link>
-        <div className="flex items-center gap-6">
-          <Link
-            href="/admin/settings"
-            className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-ink"
-          >
-            设置
-          </Link>
-          <Link
-            href="/"
-            className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-ink"
-          >
-            查看前台
+    <div className="flex min-h-screen flex-col md:flex-row">
+      {/* 移动端：顶部横向滚动导航 */}
+      <div className="border-b border-line md:hidden">
+        <div className="flex items-center justify-between px-4 py-4">
+          <Link href="/admin" className={brandClass}>
+            Portfolio Studio
           </Link>
           <form action={logoutAction}>
-            <button
-              type="submit"
-              className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-ink"
-            >
+            <button type="submit" className={actionClass}>
               退出
             </button>
           </form>
         </div>
-      </header>
-      <main className="flex-1 py-section-sm">{children}</main>
+        <AdminNav orientation="horizontal" />
+      </div>
+
+      {/* 桌面端：左侧固定侧边栏 */}
+      <aside className="hidden w-72 shrink-0 flex-col border-r border-line md:flex">
+        <div className="px-6 py-8">
+          <Link href="/admin" className={brandClass}>
+            Portfolio Studio
+          </Link>
+        </div>
+
+        <AdminNav />
+
+        <div className="mt-auto flex flex-col items-start gap-3 border-t border-line p-6">
+          <Link href="/" target="_blank" className={actionClass}>
+            查看前台
+          </Link>
+          <form action={logoutAction}>
+            <button type="submit" className={actionClass}>
+              退出
+            </button>
+          </form>
+        </div>
+      </aside>
+
+      <main className="flex-1 px-6 py-10 md:px-12 md:py-16">{children}</main>
     </div>
   )
 }

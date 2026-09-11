@@ -19,7 +19,7 @@
 | 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` · `pnpm run check:env` · `pnpm run check:db` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 3 进行中** — 已接入 shadcn/ui 并完成与设计 token 的命名对齐；后台外壳与媒体库待建 |
+| 当前阶段 | **Phase 3 进行中** — shadcn/ui 已接入并完成命名对齐；后台外壳与九项导航、真实数据概览已完成；媒体库待建 |
 
 ---
 
@@ -43,13 +43,15 @@ ZUOPINJI/
 │  │  ├─ layout.tsx          后台根布局
 │  │  ├─ login/              登录页（page.tsx 服务端读参数，LoginForm.tsx 客户端表单，actions.ts 校验）
 │  │  └─ (studio)/           路由组：URL 仍是 /admin，但只有登录后才能进入
-│  │     ├─ layout.tsx       后台外壳 + 第二道会话守卫 + 退出登录
-│  │     ├─ page.tsx         Dashboard 占位
+│  │     ├─ layout.tsx       后台外壳：桌面侧边栏 + 移动端横向导航 + 第二道会话守卫 + 退出登录
+│  │     ├─ page.tsx         概览：真实统计（作品/素材/站点内容/最近更新）
 │  │     ├─ actions.ts       logoutAction
-│  │     └─ settings/        修改管理员密码（actions.ts 版本号 +1 使旧会话失效）
+│  │     ├─ settings/        修改管理员密码（版本号 +1 使旧会话失效）
+│  │     └─ projects|media|homepage|about|skills|resume|contact/  模块页（media 已实现，其余为占位）
 │  └─ favicon.ico
 ├─ components/
 │  ├─ site/                 Hero.tsx / SectionTitle.tsx
+│  ├─ admin/                AdminNav.tsx（客户端，高亮当前页）/ ModulePlaceholder.tsx
 │  └─ ui/                   shadcn/ui 生成物（button.tsx），仅后台使用
 ├─ lib/
 │  ├─ fonts.ts               字体唯一收敛点：FONT_STACKS / FONT_CLASS
@@ -62,6 +64,7 @@ ZUOPINJI/
 │  ├─ blocks/                Block 系统：schema.ts（唯一真源）/ types.ts / registry.ts
 │  ├─ schemas/               common.ts / project.ts
 │  └─ supabase/admin.ts      getAdminClient()（server-only）
+├─ server/queries/dashboard.ts  getDashboardStats()：概览页真实统计
 ├─ supabase/                 migrations（0001 初始化、0002 存储桶）/ seed.sql
 ├─ tests/                    11 个测试文件：设计 token、字体、密钥泄漏、SQL 迁移、Block、作品 schema、认证、守卫
 ├─ scripts/                  check-env.mjs（check:env）/ verify-db.mjs（check:db）
@@ -90,7 +93,7 @@ ZUOPINJI/
 | 测试 | `tests/*` + `vitest.config.mts` | 单元测试与构建产物安全检查 | 实现 |
 | 认证 | `lib/auth/*` | argon2id 密码哈希、JWT 会话、登录冷却、`requireAdmin()` 守卫 | 实现（Phase 2） |
 | 守卫中间件 | `middleware.ts` | 拦截 `/admin/*`，未登录跳转登录页 | 实现（Phase 2） |
-| 读取层 | `server/queries/*` | 前台只读查询，强制 `published = true`，带 cache tag | 规划（Phase 3） |
+| 读取层 | `server/queries/*` | 只读查询；`dashboard.ts` 已实现（概览统计），前台查询与 cache tag 待建 | 部分实现 |
 | 写入层 | `server/actions/*` | 后台全部写操作，先 `requireAdmin()` 再 Zod 校验 | 规划（Phase 3） |
 | 数据库迁移 | `supabase/migrations/*` + `supabase/seed.sql` | 建表、索引、触发器、RLS、种子内容 | 实现（Phase 1） |
 | Block 系统 | `lib/blocks/*` | 模块类型定义、校验、注册表（渲染组件在 Phase 6 接入） | 实现（Phase 1） |
@@ -113,6 +116,10 @@ ZUOPINJI/
 | `signSession()` / `verifySessionToken()` | `lib/auth/session.ts` | JWT 签发与校验，middleware 与服务器共用 |
 | `getAdminSession()` / `requireAdmin()` | `lib/auth/guard.ts` | 会话守卫；比对数据库 session_version 使旧会话立即失效 |
 | `lockoutStatus()` | `lib/auth/lockout.ts` | 登录冷却纯逻辑，15 分钟窗口内失败 5 次锁定 |
+| `ADMIN_NAV` / `getNavItem()` / `isNavItemActive()` | `lib/admin/nav.ts` | 九项后台导航的单一来源，侧边栏与页面标题共用 |
+| `getDashboardStats()` | `server/queries/dashboard.ts` | 概览页真实统计（作品/素材/站点内容/最近更新） |
+| `formatBytes()` | `lib/format.ts` | 字节数可读化 |
+| `AdminNav` / `ModulePlaceholder` | `components/admin/*` | 后台导航与未开工模块占位 |
 | `Hero` | `components/site/Hero.tsx` | `Hero({ name, role, tagline })`，用 token 排版的大字号首屏 |
 | `SectionTitle` | `components/site/SectionTitle.tsx` | `SectionTitle({ index, title })`，区块标题 + 序号 |
 | `BLOCK_TYPES` | `lib/blocks/schema.ts` | 14 种模块类型的字面量元组，数据库 CHECK 约束与之逐字一致 |
@@ -180,3 +187,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | Phase 1 真实环境验收 | 用户在 Supabase SQL Editor 执行 0001/0002/seed；`pnpm run check:db` 核对：14 表全部可访问、categories 8 行、projects 1 行、project_blocks 5 行、skills 9 行、workflow_steps 10 行、homepage_sections 6 行、site_settings/about_profile 各 1 行、contact_channels 2 行；media public=true、portfolio-private public=false；匿名请求 HTTP 401。新增维护脚本 `scripts/check-env.mjs` 与 `scripts/verify-db.mjs`（命令 check:env / check:db），二者均不打印密钥内容。 |
 | 2026-09-11 | Phase 2 完成 | 认证打通：argon2id 密码哈希（测试断言哈希前缀为 $argon2id$）、jose JWT 会话（7 天）、middleware 页面级守卫、requireAdmin 数据级守卫、IP 哈希登录限流（15 分钟 5 次）、/admin/login 登录页、后台外壳与 Dashboard 占位、/admin/settings 修改密码（session_version+1 使旧会话立即失效）。实测：未登录访问 /admin 与 /admin/settings 均 307 跳转登录页；真实数据库完成密码初始化与校验闭环；构建产物中检索不到任何真实密钥值。测试 11 文件 74 用例。新增依赖：jose、@node-rs/argon2。 |
 | 2026-09-11 | shadcn/ui 接入与主题对齐 | 运行 `shadcn init`（新增 components.json、components/ui/button.tsx、lib/utils.ts，依赖 class-variance-authority、shadcn、tw-animate-css）。**该命令改写了 globals.css 与 layout.tsx**：注入了浅色主题变量与 Google Geist 字体。已重构收尾：① 品牌色 `--color-accent` 改名 `--color-brand`、灰色正文 `--color-muted` 改名 `--color-muted-foreground`，避开 shadcn 的 accent（悬停底色）与 muted（浅色背景）语义冲突；② shadcn 全部语义变量映射到深色调色板；③ 撤回 layout.tsx 的 Geist 注入，保留中文字体架构。产物 CSS 中已无 `oklch(1 0 0)` 浅色默认值。测试 12 文件 77 用例。 |
+| 2026-09-11 | Phase 3 后台外壳完成 | 新增 `lib/admin/nav.ts`（九项导航单一来源）、`components/admin/{AdminNav,ModulePlaceholder}.tsx`、`lib/format.ts`、`server/queries/dashboard.ts`；重写后台外壳（桌面侧边栏 + 移动端横向滚动导航 + 退出登录）与概览页（作品/素材/站点内容三组真实统计 + 最近更新列表）；补建七个模块页避免 404。实测：未登录九个模块全部 307 跳转；自签会话令牌后九个模块全部 200 且品牌与导航齐全；概览页渲染真实数据（含示例作品）；服务端日志无错误。 |
