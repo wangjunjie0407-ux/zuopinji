@@ -1,18 +1,24 @@
 import type { Metadata } from 'next'
-import { ModulePlaceholder } from '@/components/admin/ModulePlaceholder'
-import { getNavItem } from '@/lib/admin/nav'
+import { PageHeader } from '@/components/admin/PageHeader'
+import { SkillsManager } from '@/components/admin/SkillsManager'
+import { listSkills } from '@/server/queries/site'
 
 export const metadata: Metadata = {
-  title: 'skills · 作品集后台',
+  title: '技能 · 作品集后台',
   robots: { index: false, follow: false },
 }
 
-export default function Page() {
+export default async function AdminSkillsPage() {
+  const skills = await listSkills()
+
   return (
-    <ModulePlaceholder
-      item={getNavItem('/admin/skills')}
-      phase="Phase 5"
-      description="维护技能与工具列表、分组、排序与显隐。"
-    />
+    <div>
+      <PageHeader
+        eyebrow="Skills"
+        title="技能"
+        description="技能与工具列表，会展示在关于页。可以分组、排序与隐藏。"
+      />
+      <SkillsManager skills={skills} />
+    </div>
   )
 }

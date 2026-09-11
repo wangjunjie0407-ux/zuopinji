@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 静态资源不是源码：public/ 下含 pdf.js 的压缩 worker（1.2MB），
+    // 不排除的话它会被当成源码扫描，产生上千条无意义告警。
+    "public/**",
   ]),
 ]);
 

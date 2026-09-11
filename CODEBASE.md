@@ -19,7 +19,7 @@
 | 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` · `pnpm run check:env` · `pnpm run check:db` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 4 已完成** — 作品列表（搜索/筛选/拖拽排序/发布/精选/删除）与作品编辑器（基础信息 + 14 种模块的增删改排序隐藏） |
+| 当前阶段 | **Phase 5 已完成** — 九个后台模块全部可用（含首页、关于、技能、简历、联系、设置） |
 
 ---
 
@@ -65,21 +65,26 @@ ZUOPINJI/
 │  ├─ blocks/                Block 系统：schema.ts（唯一真源）/ types.ts / registry.ts
 │  ├─ schemas/               common.ts / project.ts
 │  └─ supabase/admin.ts      getAdminClient()（server-only）
+├─ lib/site/types.ts         站点设置、个人介绍、技能、联系、首页区块、工作流、简历版本类型
 ├─ server/
 │  ├─ queries/dashboard.ts   getDashboardStats()：概览页真实统计
 │  ├─ queries/media.ts       listMedia()：素材库列表
+│  ├─ queries/site.ts        getSiteSettings / getAboutProfile / listSkills / listContactChannels / listHomepageSections / listWorkflowSteps / listFeaturedProjects
+│  ├─ queries/resume.ts      listResumeFiles()：简历版本历史
+│  ├─ actions/site.ts        updateSiteSettings / updateAboutProfile / 技能与联系的增删改排序 / 首页区块与工作流步骤 / 联系方式
+│  ├─ actions/resume.ts      createPrivateUploadTicket / saveResumeVersion / activateResumeVersion / deleteResumeVersion
 │  ├─ queries/projects.ts    listProjects / listCategories / getProjectDetail / takenSlugs
 │  ├─ actions/projects.ts    createProject / updateProjectMeta / setProjectPublished / setProjectFeatured / reorderProjects / deleteProject / saveProjectBlocks
 │  └─ actions/media.ts       createUploadTicket / registerMedia / deleteMedia（均经 requireAdmin）
 ├─ supabase/                 migrations（0001 初始化、0002 存储桶）/ seed.sql
 ├─ tests/                    11 个测试文件：设计 token、字体、密钥泄漏、SQL 迁移、Block、作品 schema、认证、守卫
 ├─ scripts/                  check-env.mjs（check:env）/ verify-db.mjs（check:db）
-├─ middleware.ts             页面级守卫：拦截 /admin/*，只验签名不做查库
+├─ proxy.ts                  页面级守卫（Next 16 起 middleware 改名 proxy）：拦截 /admin/*，只验签名不做查库
 ├─ components.json           shadcn/ui 配置
 ├─ vitest.config.mts         jsdom + 原生 tsconfigPaths + server-only 测试替身
 ├─ tsconfig.json / next.config.ts / postcss.config.mjs / eslint.config.mjs
 ├─ package.json              scripts: dev / build / start / lint / test / test:watch / check:env / check:db
-├─ public/                   脚手架示例 svg（Phase 6 清理）
+├─ public/                   示例 svg（Phase 6 清理）+ pdfjs/pdf.worker.min.mjs（pdf.js 的 worker，1.2MB 第三方产物，已在 eslint 中排除）
 ├─ .env.example              环境变量样例（仅键，无真实值）
 ├─ AGENTS.md / CODEBASE.md / PROJECT_PLAN.md
 └─ docs/superpowers/plans/   各阶段实施计划
@@ -198,3 +203,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | Phase 3 完成（媒体库与直传） | 新增 `lib/media/{constants,types}.ts`、`server/actions/media.ts`（createUploadTicket / registerMedia / deleteMedia）、`server/queries/media.ts`、`components/admin/{PageHeader,MediaLibrary}.tsx` 与 `components/admin/media/upload.ts`；`next.config.ts` 开放 Supabase Storage 域名给 next/image；后台外壳、概览页、占位页、设置页统一到同一套视觉语言。直传实测（真实数据库+真实存储）：签发 → 纯 PUT（不带任何密钥）→ 登记 → 被引用时拒绝删除并列出引用来源 → 取消引用后删除成功 → 数据库行与存储对象均清除；白名单外 MIME 与超限体积在票据阶段被拒。测试 12 文件 79 用例。 |
 | 2026-09-11 | Phase 4 上半：作品数据层与列表页 | 新增 `lib/slug.ts`（中文标题经 pinyin-pro 转拼音 slug，含去重）、`lib/projects/types.ts`、`server/queries/projects.ts`（列表/分类/详情/已占 slug；模块读取走草稿态并在单个模块解析失败时降级跳过）、`server/actions/projects.ts`（七个写入动作，全部经 requireAdmin；发布走严格校验）、`components/admin/ProjectList.tsx`（dnd-kit 拖拽排序 + 键盘传感器、发布/精选开关、删除确认、新建后跳转编辑）。新增依赖：pinyin-pro、@dnd-kit/core、@dnd-kit/sortable、@dnd-kit/utilities。顺带清理：lint 0 警告，Vitest 默认环境改 node（仅组件测试用 jsdom），测试从 5.01s 降到 3.53s。测试 13 文件 88 用例。 |
 | 2026-09-11 | Phase 4 完成 | 新增 `lib/blocks/fields.ts`（FieldSpec 字段描述体系）、`components/admin/blocks/BlockDataForm.tsx`（通用表单渲染器）、`components/admin/MediaPicker.tsx`、`components/admin/ProjectEditor.tsx`、`app/admin/(studio)/projects/[id]/page.tsx`；注册表中为 14 种模块声明编辑字段；作品列表补齐搜索与筛选（筛选时自动禁用拖拽）。端到端实测（真实数据库）：拼音 slug 自动生成、无封面时发布被拒、写入 5 种模块并读回顺序一致、倒序保存后顺序确实改变、模块隐藏状态持久化、补封面后发布成功、删除后查不到。测试 13 文件 88 用例，lint 0 警告。 |
+| 2026-09-11 | Phase 5 完成 | 新增 `lib/site/types.ts`、`server/queries/{site,resume}.ts`、`server/actions/{site,resume}.ts`、`components/admin/{fields.jsx,AboutForm,SkillsManager,ContactManager,SiteSettingsForm,HomepageManager,ResumeManager}.tsx`；九个后台模块全部可用。简历模块在浏览器端用 pdf.js 把 PDF 逐页渲染成图片，原始 PDF 存进 portfolio-private 私有桶（公网无任何读取路径）。**同时修正 Next 16 的重大变更：middleware.ts 已弃用，迁移为 proxy.ts（导出函数改名 proxy），迁移后访问控制复测正常。** 新增依赖 pdfjs-dist 6.3.289。lint 0 警告 0 错误，测试 13 文件 88 用例。 |

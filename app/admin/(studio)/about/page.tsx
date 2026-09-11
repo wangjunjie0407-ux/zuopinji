@@ -1,18 +1,24 @@
 import type { Metadata } from 'next'
-import { ModulePlaceholder } from '@/components/admin/ModulePlaceholder'
-import { getNavItem } from '@/lib/admin/nav'
+import { AboutForm } from '@/components/admin/AboutForm'
+import { PageHeader } from '@/components/admin/PageHeader'
+import { getAboutProfile } from '@/server/queries/site'
 
 export const metadata: Metadata = {
-  title: 'about · 作品集后台',
+  title: '关于 · 作品集后台',
   robots: { index: false, follow: false },
 }
 
-export default function Page() {
+export default async function AdminAboutPage() {
+  const profile = await getAboutProfile()
+
   return (
-    <ModulePlaceholder
-      item={getNavItem('/admin/about')}
-      phase="Phase 5"
-      description="编辑个人介绍、标题与头像。"
-    />
+    <div>
+      <PageHeader
+        eyebrow="About"
+        title="关于"
+        description="个人介绍会出现在关于页与首页的简介区块。"
+      />
+      <AboutForm profile={profile} />
+    </div>
   )
 }

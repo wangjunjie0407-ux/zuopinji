@@ -1,18 +1,24 @@
 import type { Metadata } from 'next'
-import { ModulePlaceholder } from '@/components/admin/ModulePlaceholder'
-import { getNavItem } from '@/lib/admin/nav'
+import { ContactManager } from '@/components/admin/ContactManager'
+import { PageHeader } from '@/components/admin/PageHeader'
+import { listContactChannels } from '@/server/queries/site'
 
 export const metadata: Metadata = {
-  title: 'contact · 作品集后台',
+  title: '联系 · 作品集后台',
   robots: { index: false, follow: false },
 }
 
-export default function Page() {
+export default async function AdminContactPage() {
+  const channels = await listContactChannels()
+
   return (
-    <ModulePlaceholder
-      item={getNavItem('/admin/contact')}
-      phase="Phase 5"
-      description="维护邮箱、微信、电话、链接等联系方式与二维码。"
-    />
+    <div>
+      <PageHeader
+        eyebrow="Contact"
+        title="联系"
+        description="邮箱、微信、电话与社交账号，会展示在前台的联系区块。"
+      />
+      <ContactManager channels={channels} />
+    </div>
   )
 }

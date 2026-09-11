@@ -1,18 +1,39 @@
 import type { Metadata } from 'next'
-import { ModulePlaceholder } from '@/components/admin/ModulePlaceholder'
-import { getNavItem } from '@/lib/admin/nav'
+import { HomepageManager } from '@/components/admin/HomepageManager'
+import { PageHeader } from '@/components/admin/PageHeader'
+import {
+  getSiteSettings,
+  listFeaturedProjects,
+  listHomepageSections,
+  listWorkflowSteps,
+} from '@/server/queries/site'
 
 export const metadata: Metadata = {
-  title: 'homepage · 作品集后台',
+  title: '首页 · 作品集后台',
   robots: { index: false, follow: false },
 }
 
-export default function Page() {
+export default async function AdminHomepagePage() {
+  const [settings, sections, workflowSteps, projects] = await Promise.all([
+    getSiteSettings(),
+    listHomepageSections(),
+    listWorkflowSteps(),
+    listFeaturedProjects(),
+  ])
+
   return (
-    <ModulePlaceholder
-      item={getNavItem('/admin/homepage')}
-      phase="Phase 5"
-      description="配置首页 Hero、区块顺序与显隐，以及指定首页精选作品。"
-    />
+    <div>
+      <PageHeader
+        eyebrow="Homepage"
+        title="首页"
+        description="首屏文案与主视觉、区块顺序与显隐、AI 工作流步骤，以及首页精选作品。"
+      />
+      <HomepageManager
+        settings={settings}
+        sections={sections}
+        workflowSteps={workflowSteps}
+        projects={projects}
+      />
+    </div>
   )
 }

@@ -1,18 +1,24 @@
 import type { Metadata } from 'next'
-import { ModulePlaceholder } from '@/components/admin/ModulePlaceholder'
-import { getNavItem } from '@/lib/admin/nav'
+import { PageHeader } from '@/components/admin/PageHeader'
+import { ResumeManager } from '@/components/admin/ResumeManager'
+import { listResumeFiles } from '@/server/queries/resume'
 
 export const metadata: Metadata = {
-  title: 'resume · 作品集后台',
+  title: '简历 · 作品集后台',
   robots: { index: false, follow: false },
 }
 
-export default function Page() {
+export default async function AdminResumePage() {
+  const versions = await listResumeFiles()
+
   return (
-    <ModulePlaceholder
-      item={getNavItem('/admin/resume')}
-      phase="Phase 5"
-      description="上传与替换简历 PDF，自动转为逐页图片用于预览（原文不上公网）。"
-    />
+    <div>
+      <PageHeader
+        eyebrow="Resume"
+        title="简历"
+        description="上传 PDF 后会逐页转成图片用于前台预览，原始 PDF 存进私有桶。"
+      />
+      <ResumeManager versions={versions} />
+    </div>
   )
 }
