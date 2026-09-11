@@ -304,11 +304,9 @@ export function ProjectEditor({
     setBlocks(arrayMove(blocks, oldIndex, newIndex))
   }
 
-  async function handleSave() {
-    setNotice(null)
-    setSaving(true)
-    try {
-      const metaResult = await updateProjectMeta(project.id, {
+  /** 保存基础信息与内容模块。发布前会先调它，避免「先保存再发布」的顺序陷阱。 */
+  async function persist(): Promise<{ ok: boolean; error?: string }> {
+    const metaResult = await updateProjectMeta(project.id, {
         title: meta.title,
         slug: meta.slug,
         subtitle: meta.subtitle,
@@ -322,17 +320,23 @@ export function ProjectEditor({
         coverVideoUrl: meta.coverVideoUrl || null,
         posterUrl: meta.posterUrl || null,
       })
-      if (!metaResult.ok) {
-        setNotice({ tone: 'error', text: metaResult.error })
+    if (!metaResult.ok) return { ok: false, error: metaResult.error }
+
+    const blocksResult = await saveProjectBlocks(project.id, blocks)
+    if (!blocksResult.ok) return { ok: false, error: blocksResult.error }
+
+    return { ok: true }
+  }
+
+  async function handleSave() {
+    setNotice(null)
+    setSaving(true)
+    try {
+      const result = await persist()
+      if (!result.ok) {
+        setNotice({ tone: 'error', text: result.error ?? '保存失败' })
         return
       }
-
-      const blocksResult = await saveProjectBlocks(project.id, blocks)
-      if (!blocksResult.ok) {
-        setNotice({ tone: 'error', text: blocksResult.error })
-        return
-      }
-
       setNotice({ tone: 'info', text: '已保存' })
       router.refresh()
     } finally {
@@ -344,8 +348,22 @@ export function ProjectEditor({
     setNotice(null)
     setPublishing(true)
     try {
+      // 发布前先保存：用户点「发布」的意图是「把我现在看到的内容发出去」，
+      // 而不是「检查我已保存的内容」。少了这一步就会变成「先保存再发布」的隐形顺序要求。
+      if (!project.published) {
+        const saved = await persist()
+        if (!saved.ok) {
+          setNotice({ tone: 'error', text: saved.error ?? '保存失败' })
+          return
+        }
+      }
+
       const result = await setProjectPublished(project.id, !project.published)
       if (result.ok) {
+        setNotice({
+          tone: 'info',
+          text: project.published ? '已取消发布，前台不再显示' : '已发布，前台立刻可见',
+        })
         router.refresh()
       } else {
         setNotice({ tone: 'error', text: result.error })
