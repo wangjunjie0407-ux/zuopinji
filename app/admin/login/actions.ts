@@ -4,17 +4,13 @@ import { cookies, headers } from 'next/headers'
 import { redirect } from 'next/navigation'
 import { LOCKOUT_THRESHOLD, lockoutStatus } from '@/lib/auth/lockout'
 import { ensureAdminInitialized, verifyPassword } from '@/lib/auth/password'
-import {
-  getRecentFailures,
-  hashIp,
-  recordLoginAttempt,
-} from '@/lib/auth/rate-limit'
+import { getRecentFailures, hashIp, recordLoginAttempt } from '@/lib/auth/rate-limit'
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession } from '@/lib/auth/session'
 import { getAdminClient } from '@/lib/supabase/admin'
+import type { LoginState } from './state'
 
-export type LoginState = { error: string | null }
-
-export const INITIAL_LOGIN_STATE: LoginState = { error: null }
+// 注意：'use server' 文件只能导出 async 函数。
+// 状态类型与初始值在 ./state.ts。
 
 async function getClientIp(): Promise<string> {
   const headerStore = await headers()

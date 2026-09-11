@@ -5,16 +5,10 @@ import { requireAdmin } from '@/lib/auth/guard'
 import { hashPassword, verifyPassword } from '@/lib/auth/password'
 import { SESSION_COOKIE, SESSION_TTL_SECONDS, signSession } from '@/lib/auth/session'
 import { getAdminClient } from '@/lib/supabase/admin'
+import type { ChangePasswordState } from './state'
 
-export type ChangePasswordState = {
-  error: string | null
-  success: boolean
-}
-
-export const INITIAL_CHANGE_PASSWORD_STATE: ChangePasswordState = {
-  error: null,
-  success: false,
-}
+// 注意：'use server' 文件只能导出 async 函数。
+// 状态类型与初始值在 ./state.ts。
 
 export async function changePasswordAction(
   _prevState: ChangePasswordState,

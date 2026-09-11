@@ -1,10 +1,8 @@
 'use client'
 
 import { useActionState } from 'react'
-import {
-  changePasswordAction,
-  INITIAL_CHANGE_PASSWORD_STATE,
-} from './actions'
+import { changePasswordAction } from './actions'
+import { INITIAL_CHANGE_PASSWORD_STATE } from './state'
 
 const inputClass =
   'mt-3 w-full border border-line bg-surface px-4 py-3 text-body text-ink outline-none focus:border-ink'

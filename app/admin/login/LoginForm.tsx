@@ -1,7 +1,8 @@
 'use client'
 
 import { useActionState } from 'react'
-import { INITIAL_LOGIN_STATE, loginAction } from './actions'
+import { loginAction } from './actions'
+import { INITIAL_LOGIN_STATE } from './state'
 
 export function LoginForm({ next }: { next: string }) {
   const [state, formAction, pending] = useActionState(loginAction, INITIAL_LOGIN_STATE)

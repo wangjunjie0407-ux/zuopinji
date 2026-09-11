@@ -19,8 +19,11 @@ describe('未登录时的服务端防线', () => {
   })
 
   it('修改密码的 Server Action 被拒绝，不会执行任何写操作', async () => {
-    const { changePasswordAction, INITIAL_CHANGE_PASSWORD_STATE } = await import(
+    const { changePasswordAction } = await import(
       '@/app/admin/(studio)/settings/actions'
+    )
+    const { INITIAL_CHANGE_PASSWORD_STATE } = await import(
+      '@/app/admin/(studio)/settings/state'
     )
     const result = await changePasswordAction(
       INITIAL_CHANGE_PASSWORD_STATE,
