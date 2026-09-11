@@ -5,7 +5,7 @@
 **文档状态**：待评审（本阶段只做规划，不写应用代码）
 **项目根目录**：`D:\ZUOPINJI`
 **创建日期**：2026-09-11
-**最近更新**：2026-09-11 — 六项决策全部锁定（见 1.5）
+**最近更新**：2026-09-11 — 六项决策全部锁定（见 1.5）；**Phase 0 已完成**（提交 800c9b0..97639b5，15/15 测试通过）
 
 ---
 
@@ -116,7 +116,8 @@
 
 | 层 | 选型 | 说明 |
 |---|---|---|
-| 框架 | Next.js 15（App Router） | RSC 默认服务端渲染，天然适合「内容站 + 后台」 |
+| 框架 | Next.js 16（App Router + Turbopack） | RSC 默认服务端渲染，天然适合「内容站 + 后台」 |
+| 包管理器 | pnpm | 本机未安装 npm/npx，使用 pnpm 11（见 ledger 裁定 R9） |
 | 语言 | TypeScript（strict） | Block 系统靠判别联合类型保证安全 |
 | 样式 | Tailwind CSS v4 | 配合设计 token |
 | 组件 | shadcn/ui | **只用于后台**（表格、表单、对话框）；前台视觉自己写 |
@@ -775,7 +776,7 @@ Vercel/Node 函数请求体默认上限约 4.5MB，而视频动辄几十到几�
 ### Phase 0 — 脚手架与设计系统
 
 **交付物**
-- Next.js 15 + TypeScript(strict) + Tailwind v4 项目初始化
+- Next.js 16 + TypeScript(strict) + Tailwind v4 项目初始化（已完成）
 - `globals.css` 设计 token（颜色/字号/间距/圆角）
 - 字体加载架构（display + body + mono），收敛到 `lib/fonts.ts` 单一模块
 - 测试框架（Vitest + React Testing Library）
@@ -785,7 +786,7 @@ Vercel/Node 函数请求体默认上限约 4.5MB，而视频动辄几十到几�
 
 > shadcn/ui 初始化移至 Phase 3——它只服务后台，Phase 0 的前台不需要它。
 
-**验收**：`npm run dev` 可启动；`/` 显示一个用 token 排版的占位 Hero；`npm run build` 与 `npm run test` 均通过；前端产物中检索不到任何密钥；`server-only` 能真正阻断客户端引用。
+**验收**：`pnpm run dev` 可启动；`/` 显示一个用 token 排版的占位 Hero；`pnpm run build` 与 `pnpm run test` 均通过；前端产物中检索不到任何密钥；`server-only` 能真正阻断客户端引用。
 
 ### Phase 1 — 数据库与数据结构
 
