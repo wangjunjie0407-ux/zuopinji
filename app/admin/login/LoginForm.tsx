@@ -13,7 +13,7 @@ export function LoginForm({ next }: { next: string }) {
 
       <label
         htmlFor="password"
-        className="block text-meta font-mono uppercase tracking-[0.2em] text-muted"
+        className="block text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground"
       >
         管理密码
       </label>

@@ -22,20 +22,20 @@ export default async function StudioLayout({
         <div className="flex items-center gap-6">
           <Link
             href="/admin/settings"
-            className="text-meta font-mono uppercase tracking-[0.2em] text-muted transition-colors duration-200 hover:text-ink"
+            className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-ink"
           >
             设置
           </Link>
           <Link
             href="/"
-            className="text-meta font-mono uppercase tracking-[0.2em] text-muted transition-colors duration-200 hover:text-ink"
+            className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-ink"
           >
             查看前台
           </Link>
           <form action={logoutAction}>
             <button
               type="submit"
-              className="text-meta font-mono uppercase tracking-[0.2em] text-muted transition-colors duration-200 hover:text-ink"
+              className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground transition-colors duration-200 hover:text-ink"
             >
               退出
             </button>

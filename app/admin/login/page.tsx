@@ -16,7 +16,7 @@ export default async function LoginPage({
 
   return (
     <main className="flex min-h-screen flex-col justify-center px-6 md:px-10">
-      <p className="text-meta font-mono uppercase tracking-[0.2em] text-muted">
+      <p className="text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground">
         Portfolio Studio
       </p>
       <h1 className="mt-4 font-display text-section text-ink">登录</h1>

@@ -15,17 +15,17 @@ export function ChangePasswordForm() {
 
   return (
     <form action={formAction} className="mt-10 max-w-md">
-      <label htmlFor="currentPassword" className="block text-meta font-mono uppercase tracking-[0.2em] text-muted">
+      <label htmlFor="currentPassword" className="block text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground">
         当前密码
       </label>
       <input id="currentPassword" name="currentPassword" type="password" autoComplete="current-password" required className={inputClass} />
 
-      <label htmlFor="newPassword" className="mt-8 block text-meta font-mono uppercase tracking-[0.2em] text-muted">
+      <label htmlFor="newPassword" className="mt-8 block text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground">
         新密码（至少 8 位）
       </label>
       <input id="newPassword" name="newPassword" type="password" autoComplete="new-password" required minLength={8} className={inputClass} />
 
-      <label htmlFor="confirmPassword" className="mt-8 block text-meta font-mono uppercase tracking-[0.2em] text-muted">
+      <label htmlFor="confirmPassword" className="mt-8 block text-meta font-mono uppercase tracking-[0.2em] text-muted-foreground">
         确认新密码
       </label>
       <input id="confirmPassword" name="confirmPassword" type="password" autoComplete="new-password" required minLength={8} className={inputClass} />

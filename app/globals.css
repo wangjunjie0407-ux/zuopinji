@@ -1,19 +1,18 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* ============================================================
+   一、非颜色 token —— 字体、字号、间距、动效
+   ============================================================ */
 @theme {
-  /* 颜色：近黑基底 + 暖白文字 */
-  --color-bg: #0b0b0b;
-  --color-surface: #121212;
-  --color-surface-2: #171717;
-  --color-ink: #f2f0ea;
-  --color-muted: #969696;
-  --color-line: rgba(242, 240, 234, 0.12);
-  --color-accent: #c8a24a;
-
-  /* 字体：全部走变量，Phase 6 换子集字体时只改这里 */
   --font-display: var(--font-display-stack);
   --font-body: var(--font-body-stack);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* shadcn 组件默认用 font-sans，让它落到我们的中文字体栈上 */
+  --font-sans: var(--font-body-stack);
 
   /* 字号层级（PROJECT_PLAN 7.3） */
   --text-hero: clamp(64px, 10vw, 180px);
@@ -46,6 +45,22 @@
   --ease-cinematic: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
+/* ============================================================
+   二、颜色 token 与 shadcn 语义变量
+   ------------------------------------------------------------
+   命名的两处关键决定（都是为了避免与 shadcn 语义冲突）：
+
+   1) 品牌强调色叫 --brand 而不是 --accent。
+      shadcn 的 --accent 是它自己的「悬停底色」语义，同名会互相覆盖，
+      一旦被覆盖，品牌色会变成近白色。
+
+   2) 灰色正文叫 --muted-foreground，而不是 --muted。
+      shadcn 的 --muted 是「浅色背景」语义。同名会让 text-muted
+      解析成近黑色，在近黑页面上直接变成隐形文字。
+      muted-foreground 正是 shadcn 自己的灰色文字命名，两边统一。
+
+   颜色字面量只在这里出现一次，@theme inline 负责生成工具类。
+   ============================================================ */
 :root {
   --font-display-stack: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei",
     "Noto Sans SC", system-ui, sans-serif;
@@ -53,15 +68,101 @@
     "Noto Sans SC", system-ui, sans-serif;
 
   color-scheme: dark;
+
+  /* ---- 我们的调色板 ---- */
+  --bg: #0b0b0b;
+  --surface: #121212;
+  --surface-2: #171717;
+  --ink: #f2f0ea;
+  --muted-foreground: #969696;
+  --line: rgba(242, 240, 234, 0.12);
+  --brand: #c8a24a;
+
+  /* ---- shadcn/ui 语义变量：全部映射到深色调色板 ----
+     shadcn 默认是浅色主题（--background 为纯白），
+     不覆盖的话用在近黑页面上会出现白底白字。 */
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --card: var(--surface);
+  --card-foreground: var(--ink);
+  --popover: var(--surface);
+  --popover-foreground: var(--ink);
+  --primary: var(--ink);
+  --primary-foreground: var(--bg);
+  --secondary: var(--surface-2);
+  --secondary-foreground: var(--ink);
+  --muted: var(--surface-2);
+  --accent: var(--surface-2);
+  --accent-foreground: var(--ink);
+  --destructive: #b4402f;
+  --border: var(--line);
+  --input: var(--line);
+  --ring: var(--brand);
+  --radius: 0.25rem;
+  --sidebar: var(--surface);
+  --sidebar-foreground: var(--ink);
+  --sidebar-primary: var(--brand);
+  --sidebar-primary-foreground: var(--bg);
+  --sidebar-accent: var(--surface-2);
+  --sidebar-accent-foreground: var(--ink);
+  --sidebar-border: var(--line);
+  --sidebar-ring: var(--brand);
 }
 
+/* ============================================================
+   三、把上面的变量映射成 Tailwind 工具类
+   ============================================================ */
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-line: var(--line);
+  --color-brand: var(--brand);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+
+  --radius-sm: calc(var(--radius) - 2px);
+  --radius-md: var(--radius);
+  --radius-lg: calc(var(--radius) + 4px);
+  --radius-xl: calc(var(--radius) + 8px);
+}
+
+/* ============================================================
+   四、基础样式
+   ============================================================ */
 html {
-  background-color: var(--color-bg);
+  background-color: var(--bg);
 }
 
 body {
-  background-color: var(--color-bg);
-  color: var(--color-ink);
+  background-color: var(--bg);
+  color: var(--ink);
   font-family: var(--font-body);
   font-size: var(--text-body);
   -webkit-font-smoothing: antialiased;
@@ -69,7 +170,7 @@ body {
 }
 
 *:focus-visible {
-  outline: 2px solid var(--color-ink);
+  outline: 2px solid var(--ink);
   outline-offset: 3px;
 }
 
