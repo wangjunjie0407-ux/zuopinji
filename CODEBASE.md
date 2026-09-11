@@ -14,124 +14,91 @@
 |---|---|
 | 项目名 | ZUOPINJI — Portfolio Studio |
 | 定位 | 公开作品集前台 + 私人管理后台 CMS |
-| 技术栈 | Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Supabase (Postgres + Storage) |
-| 后台入口 | `/admin`（仅密码登录，服务端校验） |
+| 技术栈 | Next.js 16 (App Router) · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui（Phase 3 起，仅后台）· Supabase (Postgres + Storage) · pnpm |
+| 后台入口 | `/admin`（仅密码登录，服务端校验，Phase 2 实现） |
+| 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 0 未开始** — 仓库中尚无应用代码 |
+| 当前阶段 | **Phase 0 已完成** — 脚手架、设计 token、字体架构、测试框架、Supabase 服务端客户端、占位首页就绪 |
 
 ---
 
 ## 2. 当前仓库实际文件
 
-```
-ZUOPINJI/
-├─ AGENTS.md          # 协作规则
-├─ CODEBASE.md        # 本文件：代码导航地图
-└─ PROJECT_PLAN.md    # 架构规划与开发阶段
-```
-
-**说明**：应用代码（`app/`、`components/`、`lib/`、`server/`、`supabase/`）尚未创建。下方第 3 至第 6 节为**规划中的结构**，模块实现后需把状态标记从 `规划` 改为实际路径，并补全 Symbol 与调用关系。
-
----
-
-## 3. 目录结构
-
-状态标记：`[规划]` 尚未创建 · `[实现]` 已存在（含实际路径）
+Phase 0 完成后的实际结构（`[实现]` 均已存在并可运行）：
 
 ```
 ZUOPINJI/
 ├─ app/
-│  ├─ (site)/                 [规划] 前台路由组：独立 layout
-│  │  ├─ layout.tsx           [规划] 前台根布局（字体、Header/Footer）
-│  │  ├─ page.tsx             [规划] 首页
-│  │  ├─ work/page.tsx        [规划] 作品列表 + 分类筛选
-│  │  ├─ work/[slug]/page.tsx [规划] 作品详情（Block 渲染）
-│  │  ├─ about/page.tsx       [规划]
-│  │  ├─ resume/page.tsx      [规划]
-│  │  └─ contact/page.tsx     [规划]
-│  ├─ admin/                  [规划] 后台 Portfolio Studio
-│  │  ├─ layout.tsx           [规划] AdminShell（左侧 9 项导航）
-│  │  ├─ login/page.tsx       [规划]
-│  │  ├─ page.tsx             [规划] Dashboard
-│  │  ├─ projects/            [规划] 列表 + [id] 编辑器
-│  │  ├─ media/page.tsx       [规划]
-│  │  ├─ homepage/page.tsx    [规划]
-│  │  ├─ about/page.tsx       [规划]
-│  │  ├─ skills/page.tsx      [规划]
-│  │  ├─ resume/page.tsx      [规划]
-│  │  ├─ contact/page.tsx     [规划]
-│  │  └─ settings/page.tsx    [规划]
-│  ├─ layout.tsx              [规划] 根布局
-│  ├─ globals.css             [规划] 设计 token
-│  ├─ sitemap.ts              [规划]
-│  └─ robots.ts               [规划]
-├─ components/
-│  ├─ site/                   [规划] 前台展示组件
-│  ├─ blocks/                 [规划] 每种内容模块的渲染组件
-│  ├─ admin/                  [规划] 后台组件（Shell/SortableList/MediaPicker）
-│  └─ ui/                     [规划] shadcn/ui 生成物（仅后台使用）
+│  ├─ globals.css            设计 token 唯一真源（颜色/字号/间距/动效/降级）
+│  ├─ layout.tsx             根布局：lang="zh-CN"、字体类、metadata
+│  ├─ page.tsx               首页占位：Hero + SectionTitle
+│  └─ favicon.ico
+├─ components/site/
+│  ├─ Hero.tsx               Hero(name, role, tagline)
+│  └─ SectionTitle.tsx       SectionTitle(index, title)
 ├─ lib/
-│  ├─ supabase/admin.ts       [规划] service_role 客户端（server-only）
-│  ├─ supabase/storage.ts     [规划] bucket 名与路径规则
-│  ├─ auth/session.ts         [规划] JWT 签发与校验
-│  ├─ auth/guard.ts           [规划] requireAdmin()
-│  ├─ auth/password.ts        [规划] argon2id 哈希与比对
-│  ├─ blocks/types.ts         [规划] Block 判别联合类型
-│  ├─ blocks/schema.ts        [规划] Block Zod 校验
-│  ├─ blocks/registry.ts      [规划] Block 注册表（新增模块只改这里）
-│  ├─ schemas/                [规划] 各实体 Zod schema
-│  ├─ cache/tags.ts           [规划] revalidateTag 常量
-│  └─ utils.ts                [规划]
-├─ server/
-│  ├─ queries/                [规划] 前台只读查询（带 cache tag）
-│  └─ actions/                [规划] 后台写操作（Server Actions）
-├─ supabase/
-│  ├─ migrations/             [规划] SQL 迁移
-│  └─ seed.sql                [规划] 初始内容
-├─ middleware.ts              [规划] /admin 路由守卫
-├─ .env.example               [规划]
-├─ AGENTS.md                  [实现]
-├─ CODEBASE.md                [实现]
-└─ PROJECT_PLAN.md            [实现]
+│  ├─ fonts.ts               字体唯一收敛点：FONT_STACKS / FONT_CLASS
+│  └─ supabase/admin.ts      服务端 Supabase 客户端：getAdminClient()（server-only）
+├─ tests/
+│  ├─ setup.ts               jest-dom 匹配器
+│  ├─ smoke.test.ts          框架连通性 + @ 路径别名
+│  ├─ design-tokens.test.ts  断言 globals.css 中的 token 常量
+│  ├─ fonts.test.ts          断言字体栈包含中文兜底
+│  ├─ server-only.test.ts    断言 admin.ts 的 server-only 与密钥来源
+│  ├─ hero.test.tsx          Hero / SectionTitle 渲染
+│  └─ no-secrets-in-bundle.test.ts  构建产物不得含服务端密钥名
+├─ vitest.config.mts         jsdom + Vite 原生 resolve.tsconfigPaths
+├─ tsconfig.json             strict: true，paths "@/*" -> "./*"
+├─ next.config.ts            Next.js 16 配置
+├─ postcss.config.mjs        @tailwindcss/postcss
+├─ eslint.config.mjs         ESLint 9 flat config
+├─ package.json              scripts: dev / build / start / lint / test / test:watch
+├─ pnpm-lock.yaml            锁文件
+├─ pnpm-workspace.yaml
+├─ public/                   脚手架示例 svg（Phase 6 清理）
+├─ .env.example              环境变量样例（仅键，无真实值）
+├─ .gitignore                注意含 !.env.example 例外
+├─ AGENTS.md / CODEBASE.md / PROJECT_PLAN.md
+└─ docs/superpowers/plans/   各阶段实施计划
 ```
 
----
+**尚未创建**（后续阶段）：`app/(site)/`（Phase 6）、`app/admin/`（Phase 2 起）、`components/blocks/`、`components/admin/`、`components/ui/`（Phase 3）、`lib/auth/`（Phase 2）、`lib/blocks/`、`lib/schemas/`、`lib/cache/`（Phase 1）、`server/queries/`、`server/actions/`（Phase 3）、`supabase/migrations/`（Phase 1）、`middleware.ts`（Phase 2）
 
+---
 ## 4. 核心模块与职责
 
 | 模块 | 路径 | 职责 | 状态 |
 |---|---|---|---|
-| 认证 | `lib/auth/*` | 密码哈希比对、JWT 会话、`requireAdmin()` 守卫 | 规划 |
-| 守卫中间件 | `middleware.ts` | 拦截 `/admin/*`，未登录跳转登录页 | 规划 |
-| 数据访问 | `lib/supabase/admin.ts` | 唯一数据入口，`server-only`，禁止客户端引用 | 规划 |
-| 读取层 | `server/queries/*` | 前台只读查询，强制 `published = true`，带 cache tag | 规划 |
-| 写入层 | `server/actions/*` | 后台全部写操作，先 `requireAdmin()` 再 Zod 校验 | 规划 |
-| Block 系统 | `lib/blocks/*` | 模块类型定义、校验、渲染与编辑组件注册 | 规划 |
-| 上传 | `server/actions/upload.ts` + `components/admin/UploadDropzone` | 签名直传三步流程 | 规划 |
-| 前台展示 | `components/site/*` + `app/(site)/*` | Hero、作品卡片、Workflow、About、Contact | 规划 |
-| 后台界面 | `app/admin/*` + `components/admin/*` | 9 个管理模块 | 规划 |
+| 设计 token | `app/globals.css` | 颜色、字号、间距、动效时长、reduced-motion 降级 | 实现 |
+| 字体收敛点 | `lib/fonts.ts` | 系统字体兜底栈；Phase 6 换成自托管子集的唯一入口 | 实现 |
+| 数据访问 | `lib/supabase/admin.ts` | 唯一数据入口，`server-only`，禁止客户端引用 | 实现（骨架） |
+| 前台展示 | `components/site/*` | Hero、SectionTitle | 实现（占位） |
+| 测试 | `tests/*` + `vitest.config.mts` | 单元测试与构建产物安全检查 | 实现 |
+| 认证 | `lib/auth/*` | 密码哈希比对、JWT 会话、`requireAdmin()` 守卫 | 规划（Phase 2） |
+| 守卫中间件 | `middleware.ts` | 拦截 `/admin/*`，未登录跳转登录页 | 规划（Phase 2） |
+| 读取层 | `server/queries/*` | 前台只读查询，强制 `published = true`，带 cache tag | 规划（Phase 3） |
+| 写入层 | `server/actions/*` | 后台全部写操作，先 `requireAdmin()` 再 Zod 校验 | 规划（Phase 3） |
+| Block 系统 | `lib/blocks/*` | 模块类型定义、校验、渲染与编辑组件注册 | 规划（Phase 1） |
+| 上传 | `server/actions/upload.ts` + `components/admin/UploadDropzone` | 签名直传三步流程 | 规划（Phase 3） |
+| 后台界面 | `app/admin/*` + `components/admin/*` | 9 个管理模块 | 规划（Phase 2 起） |
 
 ---
-
 ## 5. 重要 Symbol 索引
 
-格式：`Symbol — 文件路径 — 说明`。以下为核心 Symbol 的预期清单，实现后补全实际路径与签名。
+格式：`Symbol — 文件路径 — 说明`
 
-| Symbol | 预期路径 | 说明 |
+| Symbol | 实际路径 | 说明 |
 |---|---|---|
-| `requireAdmin()` | `lib/auth/guard.ts` | 每个 Server Action 的第一道数据守卫 |
-| `getAdminClient()` | `lib/supabase/admin.ts` | service_role 客户端单例 |
-| `signSession()` / `verifySession()` | `lib/auth/session.ts` | JWT 签发与校验 |
-| `BlockSchema` | `lib/blocks/schema.ts` | Block 判别联合的 Zod schema |
-| `BLOCK_REGISTRY` | `lib/blocks/registry.ts` | `type` 到渲染与编辑组件的映射 |
-| `createUploadTicket()` | `server/actions/upload.ts` | 签署直传地址 |
-| `registerMedia()` | `server/actions/upload.ts` | 上传完成后登记素材 |
-| `getPublishedProjects()` | `server/queries/projects.ts` | 前台作品列表 |
-| `getProjectBySlug()` | `server/queries/projects.ts` | 前台作品详情 |
+| `getAdminClient()` | `lib/supabase/admin.ts` | 服务端 Supabase 客户端单例（service_role）；文件含 `import 'server-only'`，客户端引用会导致构建失败 |
+| `FONT_STACKS` | `lib/fonts.ts` | 字体栈常量，含 `display` / `body` / `mono` |
+| `FONT_CLASS` | `lib/fonts.ts` | 挂到 `<html>` 的类名，Phase 6 接入 `next/font/local` 后替换 |
+| `Hero` | `components/site/Hero.tsx` | `Hero({ name, role, tagline })`，用 token 排版的大字号首屏 |
+| `SectionTitle` | `components/site/SectionTitle.tsx` | `SectionTitle({ index, title })`，区块标题 + 序号 |
+
+**尚未实现**（后续阶段预期出现）：`requireAdmin()`（`lib/auth/guard.ts`）、`signSession()` / `verifySession()`（`lib/auth/session.ts`）、`BlockSchema`（`lib/blocks/schema.ts`）、`BLOCK_REGISTRY`（`lib/blocks/registry.ts`）、`createUploadTicket()` / `registerMedia()`（`server/actions/upload.ts`）、`getPublishedProjects()` / `getProjectBySlug()`（`server/queries/projects.ts`）
 
 ---
-
 ## 6. 关键调用关系
 
 前台读取：
@@ -183,3 +150,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 日期 | 变化类型 | 内容 |
 |---|---|---|
 | 2026-09-11 | 初始化 | 创建 CODEBASE.md 骨架。仓库尚无应用代码，第 3 至第 6 节为规划结构。同批新增 `PROJECT_PLAN.md`（架构规划）与 `AGENTS.md`（协作规则）。 |
+| 2026-09-11 | Phase 0 完成 | 脚手架（Next.js 16 + TypeScript strict + Tailwind v4 + pnpm，包名 `zuopinji`）；设计 token 落地 `app/globals.css`；字体收敛到 `lib/fonts.ts`；Vitest + RTL 测试框架；Supabase 服务端客户端（经构建验证可阻断客户端引用）；占位 Hero。新增 Symbol：`FONT_STACKS`、`FONT_CLASS`、`getAdminClient`、`Hero`、`SectionTitle`。新增命令：`pnpm run test`。**注意：本机沙箱故障，全部命令需 sandbox_permissions: require_escalated；apply_patch 不可用，文件写入走提权 PowerShell。** |
