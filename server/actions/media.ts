@@ -17,6 +17,7 @@ import type {
   UploadTicketResult,
 } from '@/lib/media/types'
 import { getAdminClient } from '@/lib/supabase/admin'
+import { listMedia } from '@/server/queries/media'
 
 // 注意：'use server' 文件只能导出 async 函数。
 // 相关类型定义在 lib/media/types.ts，常量在 lib/media/constants.ts。
@@ -217,4 +218,10 @@ export async function deleteMedia(id: string): Promise<DeleteMediaResult> {
   if (deleteError) return { ok: false, error: deleteError.message }
 
   return { ok: true }
+}
+
+/** 供后台素材选择器按需拉取素材库 */
+export async function loadMediaLibrary(): Promise<MediaItem[]> {
+  await requireAdmin()
+  return listMedia()
 }

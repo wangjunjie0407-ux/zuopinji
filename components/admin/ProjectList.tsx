@@ -39,15 +39,17 @@ function SortableRow({
   onToggleFeatured,
   onDelete,
   busy,
+  dragDisabled,
 }: {
   project: AdminProjectListItem
   onTogglePublish: (project: AdminProjectListItem) => void
   onToggleFeatured: (project: AdminProjectListItem) => void
   onDelete: (project: AdminProjectListItem) => void
   busy: boolean
+  dragDisabled: boolean
 }) {
   const { attributes, listeners, setNodeRef, transform, transition, isDragging } =
-    useSortable({ id: project.id })
+    useSortable({ id: project.id, disabled: dragDisabled })
 
   return (
     <li
@@ -63,8 +65,9 @@ function SortableRow({
         type="button"
         {...attributes}
         {...listeners}
+        disabled={dragDisabled}
         aria-label={`拖动以调整「${project.title}」的顺序`}
-        className="cursor-grab touch-none px-1 text-muted-foreground transition-colors duration-200 hover:text-ink active:cursor-grabbing"
+        className="cursor-grab touch-none px-1 text-muted-foreground transition-colors duration-200 hover:text-ink active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
       >
         ⠿
       </button>
@@ -140,6 +143,9 @@ export function ProjectList({
   const [newTitle, setNewTitle] = useState('')
   const [newCategory, setNewCategory] = useState('')
   const [newYear, setNewYear] = useState('')
+  const [query, setQuery] = useState('')
+  const [statusFilter, setStatusFilter] = useState<'all' | 'published' | 'draft'>('all')
+  const [categoryFilter, setCategoryFilter] = useState('')
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
@@ -228,11 +234,25 @@ export function ProjectList({
     }
   }
 
+  const filtering =
+    query.trim().length > 0 || statusFilter !== 'all' || categoryFilter !== ''
+
+  const visible = items.filter((item) => {
+    const needle = query.trim().toLowerCase()
+    if (needle && !`${item.title} ${item.slug}`.toLowerCase().includes(needle)) {
+      return false
+    }
+    if (statusFilter === 'published' && !item.published) return false
+    if (statusFilter === 'draft' && item.published) return false
+    if (categoryFilter && item.categoryId !== categoryFilter) return false
+    return true
+  })
+
   return (
     <div className="mt-12">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="text-meta font-mono text-muted-foreground">
-          共 {items.length} 件作品
+          {filtering ? `${visible.length} / ${items.length} 件作品` : `共 ${items.length} 件作品`}
         </p>
         <button
           type="button"
@@ -302,6 +322,46 @@ export function ProjectList({
         </div>
       ) : null}
 
+      {items.length > 0 ? (
+        <div className="mt-6 grid gap-3 border border-line bg-surface p-4 sm:grid-cols-[1fr_auto_auto]">
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="搜索标题或地址"
+            className="border border-line bg-bg px-4 py-2.5 text-body text-ink outline-none focus:border-ink"
+          />
+          <select
+            value={statusFilter}
+            onChange={(event) =>
+              setStatusFilter(event.target.value as 'all' | 'published' | 'draft')
+            }
+            className="border border-line bg-bg px-4 py-2.5 text-body text-ink outline-none focus:border-ink"
+          >
+            <option value="all">全部状态</option>
+            <option value="published">已发布</option>
+            <option value="draft">草稿</option>
+          </select>
+          <select
+            value={categoryFilter}
+            onChange={(event) => setCategoryFilter(event.target.value)}
+            className="border border-line bg-bg px-4 py-2.5 text-body text-ink outline-none focus:border-ink"
+          >
+            <option value="">全部分类</option>
+            {categories.map((category) => (
+              <option key={category.id} value={category.id}>
+                {category.name}
+              </option>
+            ))}
+          </select>
+        </div>
+      ) : null}
+
+      {filtering ? (
+        <p className="mt-4 text-meta text-muted-foreground">
+          筛选状态下已暂停拖拽排序 —— 拖动可见子集会让真实顺序变得难以预料。清空筛选即可调整顺序。
+        </p>
+      ) : null}
+
       {notice ? (
         <p
           role="status"
@@ -318,6 +378,10 @@ export function ProjectList({
         <p className="mt-10 text-body text-muted-foreground">
           还没有作品。点右上角「新建作品」开始吧。
         </p>
+      ) : visible.length === 0 ? (
+        <p className="mt-10 text-body text-muted-foreground">
+          没有符合条件的作品。
+        </p>
       ) : (
         <DndContext
           id="projects-dnd"
@@ -326,15 +390,16 @@ export function ProjectList({
           onDragEnd={handleDragEnd}
         >
           <SortableContext
-            items={items.map((item) => item.id)}
+            items={visible.map((item) => item.id)}
             strategy={verticalListSortingStrategy}
           >
             <ul className="mt-8 border-t border-line">
-              {items.map((project) => (
+              {visible.map((project) => (
                 <SortableRow
                   key={project.id}
                   project={project}
                   busy={busyId === project.id}
+                  dragDisabled={filtering}
                   onTogglePublish={(item) => void handleTogglePublish(item)}
                   onToggleFeatured={(item) => void handleToggleFeatured(item)}
                   onDelete={(item) => void handleDelete(item)}

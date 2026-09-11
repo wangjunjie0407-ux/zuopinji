@@ -19,7 +19,7 @@
 | 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` · `pnpm run check:env` · `pnpm run check:db` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 4 进行中** — 作品数据层与列表页已完成（拖拽排序、发布/精选、删除）；作品编辑器与模块化 Block 编辑器待建 |
+| 当前阶段 | **Phase 4 已完成** — 作品列表（搜索/筛选/拖拽排序/发布/精选/删除）与作品编辑器（基础信息 + 14 种模块的增删改排序隐藏） |
 
 ---
 
@@ -51,7 +51,8 @@ ZUOPINJI/
 │  └─ favicon.ico
 ├─ components/
 │  ├─ site/                 Hero.tsx / SectionTitle.tsx
-│  ├─ admin/                AdminNav.tsx（客户端导航）/ PageHeader.tsx（统一标题层级）/ ModulePlaceholder.tsx / MediaLibrary.tsx + media/upload.ts（浏览器直传与抽帧）/ ProjectList.tsx（dnd-kit 拖拽排序）
+│  ├─ admin/                AdminNav / PageHeader / ModulePlaceholder / MediaLibrary + media/upload / MediaPicker / ProjectList / ProjectEditor
+│  │  └─ blocks/BlockDataForm.tsx  按 FieldSpec 渲染任意模块的编辑界面（通用渲染器）
 │  └─ ui/                   shadcn/ui 生成物（button.tsx），仅后台使用
 ├─ lib/
 │  ├─ fonts.ts               FONT_STACKS / FONT_VARIABLES：字体唯一决策点，注入 <html>
@@ -196,3 +197,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | 字体层重做 + 登录页视觉 | 用户实测反馈「界面难看」。根因是中文使用 Windows 系统字体（微软雅黑）+ 登录页误用 96px 区块标题。接入 `@fontsource-variable/noto-serif-sc`（标题衬线）与 `@fontsource-variable/noto-sans-sc`（正文），自托管不依赖 Google Fonts；可变字体 6.1MB 对比静态 83MB。字体栈改为 TS 单一来源、以 CSS 变量注入 `<html>`，消除此前的 CSS/TS 重复。重做登录页：品牌页眉、衬线大标题、无边框下划线输入框、实心按钮、顶部径向光晕。产物含 202 个 woff2 分片与 unicode-range，CSS 215KB。 |
 | 2026-09-11 | Phase 3 完成（媒体库与直传） | 新增 `lib/media/{constants,types}.ts`、`server/actions/media.ts`（createUploadTicket / registerMedia / deleteMedia）、`server/queries/media.ts`、`components/admin/{PageHeader,MediaLibrary}.tsx` 与 `components/admin/media/upload.ts`；`next.config.ts` 开放 Supabase Storage 域名给 next/image；后台外壳、概览页、占位页、设置页统一到同一套视觉语言。直传实测（真实数据库+真实存储）：签发 → 纯 PUT（不带任何密钥）→ 登记 → 被引用时拒绝删除并列出引用来源 → 取消引用后删除成功 → 数据库行与存储对象均清除；白名单外 MIME 与超限体积在票据阶段被拒。测试 12 文件 79 用例。 |
 | 2026-09-11 | Phase 4 上半：作品数据层与列表页 | 新增 `lib/slug.ts`（中文标题经 pinyin-pro 转拼音 slug，含去重）、`lib/projects/types.ts`、`server/queries/projects.ts`（列表/分类/详情/已占 slug；模块读取走草稿态并在单个模块解析失败时降级跳过）、`server/actions/projects.ts`（七个写入动作，全部经 requireAdmin；发布走严格校验）、`components/admin/ProjectList.tsx`（dnd-kit 拖拽排序 + 键盘传感器、发布/精选开关、删除确认、新建后跳转编辑）。新增依赖：pinyin-pro、@dnd-kit/core、@dnd-kit/sortable、@dnd-kit/utilities。顺带清理：lint 0 警告，Vitest 默认环境改 node（仅组件测试用 jsdom），测试从 5.01s 降到 3.53s。测试 13 文件 88 用例。 |
+| 2026-09-11 | Phase 4 完成 | 新增 `lib/blocks/fields.ts`（FieldSpec 字段描述体系）、`components/admin/blocks/BlockDataForm.tsx`（通用表单渲染器）、`components/admin/MediaPicker.tsx`、`components/admin/ProjectEditor.tsx`、`app/admin/(studio)/projects/[id]/page.tsx`；注册表中为 14 种模块声明编辑字段；作品列表补齐搜索与筛选（筛选时自动禁用拖拽）。端到端实测（真实数据库）：拼音 slug 自动生成、无封面时发布被拒、写入 5 种模块并读回顺序一致、倒序保存后顺序确实改变、模块隐藏状态持久化、补封面后发布成功、删除后查不到。测试 13 文件 88 用例，lint 0 警告。 |
