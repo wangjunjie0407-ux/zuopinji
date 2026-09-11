@@ -16,10 +16,10 @@
 | 定位 | 公开作品集前台 + 私人管理后台 CMS |
 | 技术栈 | Next.js 16 (App Router) · TypeScript (strict) · Tailwind CSS v4 · shadcn/ui（Phase 3 起，仅后台）· Supabase (Postgres + Storage) · pnpm |
 | 后台入口 | `/admin`（仅密码登录，服务端校验，Phase 2 实现） |
-| 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` |
+| 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` · `pnpm run check:env` · `pnpm run check:db` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 1 已完成** — 数据库迁移与种子数据、Block 模块化系统、作品 schema；尚未在真实 Supabase 项目上执行迁移 |
+| 当前阶段 | **Phase 1 已完成并在真实 Supabase 上验收** — 14 表 + 2 桶 + 种子数据均已就位 |
 
 ---
 
@@ -78,6 +78,9 @@ ZUOPINJI/
 ├─ public/                   脚手架示例 svg（Phase 6 清理）
 ├─ .env.example              环境变量样例（仅键，无真实值）
 ├─ .gitignore                注意含 !.env.example 例外
+├─ scripts/
+│  ├─ check-env.mjs           环境配置自检（形状/密钥类型/连通性，不打印密钥）
+│  └─ verify-db.mjs          数据库状态核对（表/行数/存储桶/匿名访问）
 ├─ AGENTS.md / CODEBASE.md / PROJECT_PLAN.md
 └─ docs/superpowers/plans/   各阶段实施计划
 ```
@@ -178,3 +181,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | 初始化 | 创建 CODEBASE.md 骨架。仓库尚无应用代码，第 3 至第 6 节为规划结构。同批新增 `PROJECT_PLAN.md`（架构规划）与 `AGENTS.md`（协作规则）。 |
 | 2026-09-11 | Phase 0 完成 | 脚手架（Next.js 16 + TypeScript strict + Tailwind v4 + pnpm，包名 `zuopinji`）；设计 token 落地 `app/globals.css`；字体收敛到 `lib/fonts.ts`；Vitest + RTL 测试框架；Supabase 服务端客户端（经构建验证可阻断客户端引用）；占位 Hero。新增 Symbol：`FONT_STACKS`、`FONT_CLASS`、`getAdminClient`、`Hero`、`SectionTitle`。新增命令：`pnpm run test`。**注意：本机沙箱故障，全部命令需 sandbox_permissions: require_escalated；apply_patch 不可用，文件写入走提权 PowerShell。** |
 | 2026-09-11 | Phase 1 完成 | 数据库迁移 `0001_init.sql`（14 表、索引、updated_at 触发器、RLS 全表启用且零策略）与 `0002_storage.sql`（media 公开读 / portfolio-private 私有）；`seed.sql` 幂等种子；Block 系统 `lib/blocks/{schema,types,registry}.ts`（14 种模块，草稿态与发布态两层校验）；`lib/schemas/{common,project}.ts`。新增测试：`sql-migration.test.ts`（PGlite 真实执行 SQL）、`blocks.test.ts`、`project-schema.test.ts`。新增依赖：zod、@electric-sql/pglite（dev）。**注意：迁移尚未在真实 Supabase 项目上执行；`0002_storage.sql` 依赖 storage schema，无法用 PGlite 验证。** |
+| 2026-09-11 | Phase 1 真实环境验收 | 用户在 Supabase SQL Editor 执行 0001/0002/seed；`pnpm run check:db` 核对：14 表全部可访问、categories 8 行、projects 1 行、project_blocks 5 行、skills 9 行、workflow_steps 10 行、homepage_sections 6 行、site_settings/about_profile 各 1 行、contact_channels 2 行；media public=true、portfolio-private public=false；匿名请求 HTTP 401。新增维护脚本 `scripts/check-env.mjs` 与 `scripts/verify-db.mjs`（命令 check:env / check:db），二者均不打印密钥内容。 |

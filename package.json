@@ -8,7 +8,9 @@
     "start": "next start",
     "lint": "eslint",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "check:env": "node scripts/check-env.mjs",
+    "check:db": "node scripts/verify-db.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.116.0",
