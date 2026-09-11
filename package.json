@@ -13,7 +13,9 @@
     "check:db": "node scripts/verify-db.mjs"
   },
   "dependencies": {
+    "@node-rs/argon2": "^2.2.1",
     "@supabase/supabase-js": "^2.116.0",
+    "jose": "^6.2.12",
     "next": "16.3.4",
     "react": "19.2.8",
     "react-dom": "19.2.8",

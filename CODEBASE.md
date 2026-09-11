@@ -19,7 +19,7 @@
 | 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` · `pnpm run check:env` · `pnpm run check:db` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 1 已完成并在真实 Supabase 上验收** — 14 表 + 2 桶 + 种子数据均已就位 |
+| 当前阶段 | **Phase 2 已完成** — 登录认证打通（argon2id 密码、JWT 会话、中间件守卫、登录限流、修改密码） |
 
 ---
 
@@ -36,56 +36,45 @@ Phase 0 完成后，仓库已包含可运行的应用骨架。本节说明当前
 ```
 ZUOPINJI/
 ├─ app/
-│  ├─ globals.css            设计 token 唯一真源（颜色/字号/间距/动效/降级）
-│  ├─ layout.tsx             根布局：lang="zh-CN"、字体类、metadata
+│  ├─ globals.css            设计 token 唯一真源
+│  ├─ layout.tsx             前台根布局：lang="zh-CN"、字体类、metadata
 │  ├─ page.tsx               首页占位：Hero + SectionTitle
+│  ├─ admin/
+│  │  ├─ layout.tsx          后台根布局
+│  │  ├─ login/              登录页（page.tsx 服务端读参数，LoginForm.tsx 客户端表单，actions.ts 校验）
+│  │  └─ (studio)/           路由组：URL 仍是 /admin，但只有登录后才能进入
+│  │     ├─ layout.tsx       后台外壳 + 第二道会话守卫 + 退出登录
+│  │     ├─ page.tsx         Dashboard 占位
+│  │     ├─ actions.ts       logoutAction
+│  │     └─ settings/        修改管理员密码（actions.ts 版本号 +1 使旧会话失效）
 │  └─ favicon.ico
 ├─ components/site/
-│  ├─ Hero.tsx               Hero(name, role, tagline)
-│  └─ SectionTitle.tsx       SectionTitle(index, title)
+│  ├─ Hero.tsx / SectionTitle.tsx
 ├─ lib/
 │  ├─ fonts.ts               字体唯一收敛点：FONT_STACKS / FONT_CLASS
-│  ├─ blocks/
-│  │  ├─ schema.ts           ★ Block 系统唯一真源：14 种模块的 Zod 定义 + BLOCK_TYPES
-│  │  ├─ types.ts            类型出口（只做再导出，不手写类型）
-│  │  └─ registry.ts         Block 注册表：中文标签 + 默认数据
-│  ├─ schemas/
-│  │  ├─ common.ts           SlugSchema / SortOrderSchema / YearSchema 等
-│  │  └─ project.ts          作品写入校验三档：Create / Update / Publish
-│  └─ supabase/admin.ts      服务端 Supabase 客户端：getAdminClient()（server-only）
-├─ supabase/
-│  ├─ migrations/0001_init.sql    14 张表 + 索引 + updated_at 触发器 + RLS 全表启用
-│  ├─ migrations/0002_storage.sql 两个 Storage 桶与读策略（仅能在真实 Supabase 执行）
-│  └─ seed.sql                    幂等种子内容
-├─ tests/
-│  ├─ setup.ts               jest-dom 匹配器
-│  ├─ smoke.test.ts          框架连通性 + @ 路径别名
-│  ├─ design-tokens.test.ts  断言 globals.css 中的 token 常量
-│  ├─ fonts.test.ts          断言字体栈包含中文兜底
-│  ├─ server-only.test.ts    断言 admin.ts 的 server-only 与密钥来源
-│  ├─ hero.test.tsx          Hero / SectionTitle 渲染
-│  ├─ no-secrets-in-bundle.test.ts  构建产物不得含服务端密钥名
-│  ├─ sql-migration.test.ts  ★ 用 PGlite 真实执行迁移与种子，验证 SQL 正确性
-│  ├─ blocks.test.ts         ★ 14 种模块的合法/非法负载、默认值、注册表一致性
-│  └─ project-schema.test.ts ★ 作品草稿 / 更新 / 发布三档校验
-├─ vitest.config.mts         jsdom + Vite 原生 resolve.tsconfigPaths
-├─ tsconfig.json             strict: true，paths "@/*" -> "./*"
-├─ next.config.ts            Next.js 16 配置
-├─ postcss.config.mjs        @tailwindcss/postcss
-├─ eslint.config.mjs         ESLint 9 flat config
-├─ package.json              scripts: dev / build / start / lint / test / test:watch
-├─ pnpm-lock.yaml / pnpm-workspace.yaml
+│  ├─ auth/
+│  │  ├─ password.ts         argon2id 哈希与校验 + ensureAdminInitialized()（server-only）
+│  │  ├─ session.ts          JWT 签发与校验（不加 server-only，middleware 共用）
+│  │  ├─ lockout.ts          登录冷却纯逻辑（可单测）
+│  │  ├─ rate-limit.ts       限流读写：IP 哈希 + 尝试记录（server-only）
+│  │  └─ guard.ts            getAdminSession() / requireAdmin()（server-only）
+│  ├─ blocks/                Block 系统：schema.ts（唯一真源）/ types.ts / registry.ts
+│  ├─ schemas/               common.ts / project.ts
+│  └─ supabase/admin.ts      getAdminClient()（server-only）
+├─ supabase/                 migrations（0001 初始化、0002 存储桶）/ seed.sql
+├─ tests/                    11 个测试文件：设计 token、字体、密钥泄漏、SQL 迁移、Block、作品 schema、认证、守卫
+├─ scripts/                  check-env.mjs（check:env）/ verify-db.mjs（check:db）
+├─ middleware.ts             页面级守卫：拦截 /admin/*，只验签名不做查库
+├─ vitest.config.mts         jsdom + 原生 tsconfigPaths + server-only 测试替身
+├─ tsconfig.json / next.config.ts / postcss.config.mjs / eslint.config.mjs
+├─ package.json              scripts: dev / build / start / lint / test / test:watch / check:env / check:db
 ├─ public/                   脚手架示例 svg（Phase 6 清理）
 ├─ .env.example              环境变量样例（仅键，无真实值）
-├─ .gitignore                注意含 !.env.example 例外
-├─ scripts/
-│  ├─ check-env.mjs           环境配置自检（形状/密钥类型/连通性，不打印密钥）
-│  └─ verify-db.mjs          数据库状态核对（表/行数/存储桶/匿名访问）
 ├─ AGENTS.md / CODEBASE.md / PROJECT_PLAN.md
 └─ docs/superpowers/plans/   各阶段实施计划
 ```
 
-**尚未创建**（后续阶段）：`app/(site)/`（Phase 6）、`app/admin/`（Phase 2 起）、`components/blocks/`、`components/admin/`、`components/ui/`（Phase 3）、`lib/auth/`（Phase 2）、`lib/cache/`、`lib/schemas/` 的其余实体（随对应后台表单补齐）、`server/queries/`、`server/actions/`（Phase 3）、`middleware.ts`（Phase 2）
+**尚未创建**（后续阶段）：`app/(site)/`（Phase 6）、`app/admin` 的其余八个模块（Phase 3–5）、`components/blocks/`、`components/admin/`、`components/ui/`（Phase 3）、`lib/cache/`、`server/queries/`、`server/actions/`（Phase 3）
 
 ---
 ## 4. 核心模块与职责
@@ -97,15 +86,15 @@ ZUOPINJI/
 | 数据访问 | `lib/supabase/admin.ts` | 唯一数据入口，`server-only`，禁止客户端引用 | 实现（骨架） |
 | 前台展示 | `components/site/*` | Hero、SectionTitle | 实现（占位） |
 | 测试 | `tests/*` + `vitest.config.mts` | 单元测试与构建产物安全检查 | 实现 |
-| 认证 | `lib/auth/*` | 密码哈希比对、JWT 会话、`requireAdmin()` 守卫 | 规划（Phase 2） |
-| 守卫中间件 | `middleware.ts` | 拦截 `/admin/*`，未登录跳转登录页 | 规划（Phase 2） |
+| 认证 | `lib/auth/*` | argon2id 密码哈希、JWT 会话、登录冷却、`requireAdmin()` 守卫 | 实现（Phase 2） |
+| 守卫中间件 | `middleware.ts` | 拦截 `/admin/*`，未登录跳转登录页 | 实现（Phase 2） |
 | 读取层 | `server/queries/*` | 前台只读查询，强制 `published = true`，带 cache tag | 规划（Phase 3） |
 | 写入层 | `server/actions/*` | 后台全部写操作，先 `requireAdmin()` 再 Zod 校验 | 规划（Phase 3） |
 | 数据库迁移 | `supabase/migrations/*` + `supabase/seed.sql` | 建表、索引、触发器、RLS、种子内容 | 实现（Phase 1） |
 | Block 系统 | `lib/blocks/*` | 模块类型定义、校验、注册表（渲染组件在 Phase 6 接入） | 实现（Phase 1） |
 | 实体校验 | `lib/schemas/*` | 作品写入校验三档；其余实体随对应后台表单补齐 | 部分实现 |
 | 上传 | `server/actions/upload.ts` + `components/admin/UploadDropzone` | 签名直传三步流程 | 规划（Phase 3） |
-| 后台界面 | `app/admin/*` + `components/admin/*` | 9 个管理模块 | 规划（Phase 2 起） |
+| 后台界面 | `app/admin/*` + `components/admin/*` | 登录、外壳、Dashboard 占位、修改密码已实现；其余八个模块待建 | 部分实现 |
 
 ---
 ## 5. 重要 Symbol 索引
@@ -117,6 +106,11 @@ ZUOPINJI/
 | `getAdminClient()` | `lib/supabase/admin.ts` | 服务端 Supabase 客户端单例（service_role）；文件含 `import 'server-only'`，客户端引用会导致构建失败 |
 | `FONT_STACKS` | `lib/fonts.ts` | 字体栈常量，含 `display` / `body` / `mono` |
 | `FONT_CLASS` | `lib/fonts.ts` | 挂到 `<html>` 的类名，Phase 6 接入 `next/font/local` 后替换 |
+| `hashPassword()` / `verifyPassword()` | `lib/auth/password.ts` | argon2id 哈希与校验，只允许服务端调用 |
+| `ensureAdminInitialized()` | `lib/auth/password.ts` | 首次用 ADMIN_PASSWORD 初始化凭据，之后该环境变量可删除 |
+| `signSession()` / `verifySessionToken()` | `lib/auth/session.ts` | JWT 签发与校验，middleware 与服务器共用 |
+| `getAdminSession()` / `requireAdmin()` | `lib/auth/guard.ts` | 会话守卫；比对数据库 session_version 使旧会话立即失效 |
+| `lockoutStatus()` | `lib/auth/lockout.ts` | 登录冷却纯逻辑，15 分钟窗口内失败 5 次锁定 |
 | `Hero` | `components/site/Hero.tsx` | `Hero({ name, role, tagline })`，用 token 排版的大字号首屏 |
 | `SectionTitle` | `components/site/SectionTitle.tsx` | `SectionTitle({ index, title })`，区块标题 + 序号 |
 | `BLOCK_TYPES` | `lib/blocks/schema.ts` | 14 种模块类型的字面量元组，数据库 CHECK 约束与之逐字一致 |
@@ -182,3 +176,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | Phase 0 完成 | 脚手架（Next.js 16 + TypeScript strict + Tailwind v4 + pnpm，包名 `zuopinji`）；设计 token 落地 `app/globals.css`；字体收敛到 `lib/fonts.ts`；Vitest + RTL 测试框架；Supabase 服务端客户端（经构建验证可阻断客户端引用）；占位 Hero。新增 Symbol：`FONT_STACKS`、`FONT_CLASS`、`getAdminClient`、`Hero`、`SectionTitle`。新增命令：`pnpm run test`。**注意：本机沙箱故障，全部命令需 sandbox_permissions: require_escalated；apply_patch 不可用，文件写入走提权 PowerShell。** |
 | 2026-09-11 | Phase 1 完成 | 数据库迁移 `0001_init.sql`（14 表、索引、updated_at 触发器、RLS 全表启用且零策略）与 `0002_storage.sql`（media 公开读 / portfolio-private 私有）；`seed.sql` 幂等种子；Block 系统 `lib/blocks/{schema,types,registry}.ts`（14 种模块，草稿态与发布态两层校验）；`lib/schemas/{common,project}.ts`。新增测试：`sql-migration.test.ts`（PGlite 真实执行 SQL）、`blocks.test.ts`、`project-schema.test.ts`。新增依赖：zod、@electric-sql/pglite（dev）。**注意：迁移尚未在真实 Supabase 项目上执行；`0002_storage.sql` 依赖 storage schema，无法用 PGlite 验证。** |
 | 2026-09-11 | Phase 1 真实环境验收 | 用户在 Supabase SQL Editor 执行 0001/0002/seed；`pnpm run check:db` 核对：14 表全部可访问、categories 8 行、projects 1 行、project_blocks 5 行、skills 9 行、workflow_steps 10 行、homepage_sections 6 行、site_settings/about_profile 各 1 行、contact_channels 2 行；media public=true、portfolio-private public=false；匿名请求 HTTP 401。新增维护脚本 `scripts/check-env.mjs` 与 `scripts/verify-db.mjs`（命令 check:env / check:db），二者均不打印密钥内容。 |
+| 2026-09-11 | Phase 2 完成 | 认证打通：argon2id 密码哈希（测试断言哈希前缀为 $argon2id$）、jose JWT 会话（7 天）、middleware 页面级守卫、requireAdmin 数据级守卫、IP 哈希登录限流（15 分钟 5 次）、/admin/login 登录页、后台外壳与 Dashboard 占位、/admin/settings 修改密码（session_version+1 使旧会话立即失效）。实测：未登录访问 /admin 与 /admin/settings 均 307 跳转登录页；真实数据库完成密码初始化与校验闭环；构建产物中检索不到任何真实密钥值。测试 11 文件 74 用例。新增依赖：jose、@node-rs/argon2。 |
