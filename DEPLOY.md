@@ -125,10 +125,10 @@ GitHub 仓库即完整备份。
 
 ### 升级 pdf.js 时的注意事项
 
-`public/pdfjs/pdf.worker.min.mjs` 是从 `node_modules` 复制过来的第三方文件。升级 `pdfjs-dist` 后必须重新复制，否则 worker 版本与主库不一致：
+`public/pdfjs/pdf.worker.min.mjs` 是从 `node_modules` 复制过来的第三方文件，**必须用 legacy 构建那一份**（原因见下方「已知限制」）。升级 `pdfjs-dist` 后要重新复制，否则 worker 与主库版本不一致：
 
 ```powershell
-Copy-Item node_modules\pdfjs-dist\build\pdf.worker.min.mjs public\pdfjs\pdf.worker.min.mjs -Force
+Copy-Item node_modules\pdfjs-dist\legacy\build\pdf.worker.min.mjs public\pdfjs\pdf.worker.min.mjs -Force
 ```
 
 ---
@@ -139,6 +139,7 @@ Copy-Item node_modules\pdfjs-dist\build\pdf.worker.min.mjs public\pdfjs\pdf.work
 |---|---|---|
 | 「允许访客下载简历」开关未接线 | 开关会存进数据库，但还没有接上签名下载链接。默认关闭状态下不影响使用（简历以逐页图片展示） | 需要时再补 |
 | 简历最多渲染 30 页 | 超过部分不生成预览图片，后台会给出提示 | 一般够用 |
+| pdf.js 使用 legacy 构建 | pdf.js 6 依赖 `Uint8Array.prototype.toHex()` 等 2025 年才普及的新 API。用非 legacy 构建时，在较旧的浏览器上传**带 `/ID` 字段的真实 PDF**（Word 与各类导出工具生成的都属于此类）会直接报 `toHex is not a function`。legacy 构建自带兼容垫片 | 已修复，无需处理 |
 | 预览保护不是绝对防护 | 截图、录屏、开发者工具无法防御。能做的是不提供下载入口、不下发原始文件、只输出优化后的展示尺寸 | 已按此设计 |
 | 字体文件 10MB | 202 个 unicode-range 分片，浏览器只下载页面实际用到的那些；部署体积偏大但访问首屏不受影响 | 可选：做字符子集 |
 | 前台为动态渲染 | 每次访问都会查询数据库；访问量大时可改为 ISR | 个人作品集无需处理 |

@@ -53,7 +53,10 @@ export function ResumeManager({ versions }: { versions: ResumeFile[] }) {
 
       // 2) 在浏览器里把每一页渲染成图片
       setProgress({ phase: '解析 PDF', current: 0, total: 1 })
-      const pdfjs = await import('pdfjs-dist')
+      // 用 legacy 构建：pdf.js 6 依赖 Uint8Array.prototype.toHex() 等 2025 年才普及的新 API，
+// 非 legacy 构建在老浏览器上解析带 /ID 字段的真实 PDF 时会直接报错。
+// legacy 构建自带这些兼容垫片，是官方为老环境准备的版本。
+      const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs')
       pdfjs.GlobalWorkerOptions.workerSrc = '/pdfjs/pdf.worker.min.mjs'
 
       const buffer = await file.arrayBuffer()
