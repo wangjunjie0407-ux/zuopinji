@@ -19,7 +19,7 @@
 | 常用命令 | `pnpm run dev` · `pnpm run build` · `pnpm run test` · `pnpm run lint` |
 | 规划文档 | `PROJECT_PLAN.md` |
 | 协作规则 | `AGENTS.md` |
-| 当前阶段 | **Phase 0 已完成** — 脚手架、设计 token、字体架构、测试框架、Supabase 服务端客户端、占位首页就绪 |
+| 当前阶段 | **Phase 1 已完成** — 数据库迁移与种子数据、Block 模块化系统、作品 schema；尚未在真实 Supabase 项目上执行迁移 |
 
 ---
 
@@ -45,7 +45,18 @@ ZUOPINJI/
 │  └─ SectionTitle.tsx       SectionTitle(index, title)
 ├─ lib/
 │  ├─ fonts.ts               字体唯一收敛点：FONT_STACKS / FONT_CLASS
+│  ├─ blocks/
+│  │  ├─ schema.ts           ★ Block 系统唯一真源：14 种模块的 Zod 定义 + BLOCK_TYPES
+│  │  ├─ types.ts            类型出口（只做再导出，不手写类型）
+│  │  └─ registry.ts         Block 注册表：中文标签 + 默认数据
+│  ├─ schemas/
+│  │  ├─ common.ts           SlugSchema / SortOrderSchema / YearSchema 等
+│  │  └─ project.ts          作品写入校验三档：Create / Update / Publish
 │  └─ supabase/admin.ts      服务端 Supabase 客户端：getAdminClient()（server-only）
+├─ supabase/
+│  ├─ migrations/0001_init.sql    14 张表 + 索引 + updated_at 触发器 + RLS 全表启用
+│  ├─ migrations/0002_storage.sql 两个 Storage 桶与读策略（仅能在真实 Supabase 执行）
+│  └─ seed.sql                    幂等种子内容
 ├─ tests/
 │  ├─ setup.ts               jest-dom 匹配器
 │  ├─ smoke.test.ts          框架连通性 + @ 路径别名
@@ -53,15 +64,17 @@ ZUOPINJI/
 │  ├─ fonts.test.ts          断言字体栈包含中文兜底
 │  ├─ server-only.test.ts    断言 admin.ts 的 server-only 与密钥来源
 │  ├─ hero.test.tsx          Hero / SectionTitle 渲染
-│  └─ no-secrets-in-bundle.test.ts  构建产物不得含服务端密钥名
+│  ├─ no-secrets-in-bundle.test.ts  构建产物不得含服务端密钥名
+│  ├─ sql-migration.test.ts  ★ 用 PGlite 真实执行迁移与种子，验证 SQL 正确性
+│  ├─ blocks.test.ts         ★ 14 种模块的合法/非法负载、默认值、注册表一致性
+│  └─ project-schema.test.ts ★ 作品草稿 / 更新 / 发布三档校验
 ├─ vitest.config.mts         jsdom + Vite 原生 resolve.tsconfigPaths
 ├─ tsconfig.json             strict: true，paths "@/*" -> "./*"
 ├─ next.config.ts            Next.js 16 配置
 ├─ postcss.config.mjs        @tailwindcss/postcss
 ├─ eslint.config.mjs         ESLint 9 flat config
 ├─ package.json              scripts: dev / build / start / lint / test / test:watch
-├─ pnpm-lock.yaml            锁文件
-├─ pnpm-workspace.yaml
+├─ pnpm-lock.yaml / pnpm-workspace.yaml
 ├─ public/                   脚手架示例 svg（Phase 6 清理）
 ├─ .env.example              环境变量样例（仅键，无真实值）
 ├─ .gitignore                注意含 !.env.example 例外
@@ -69,7 +82,7 @@ ZUOPINJI/
 └─ docs/superpowers/plans/   各阶段实施计划
 ```
 
-**尚未创建**（后续阶段）：`app/(site)/`（Phase 6）、`app/admin/`（Phase 2 起）、`components/blocks/`、`components/admin/`、`components/ui/`（Phase 3）、`lib/auth/`（Phase 2）、`lib/blocks/`、`lib/schemas/`、`lib/cache/`（Phase 1）、`server/queries/`、`server/actions/`（Phase 3）、`supabase/migrations/`（Phase 1）、`middleware.ts`（Phase 2）
+**尚未创建**（后续阶段）：`app/(site)/`（Phase 6）、`app/admin/`（Phase 2 起）、`components/blocks/`、`components/admin/`、`components/ui/`（Phase 3）、`lib/auth/`（Phase 2）、`lib/cache/`、`lib/schemas/` 的其余实体（随对应后台表单补齐）、`server/queries/`、`server/actions/`（Phase 3）、`middleware.ts`（Phase 2）
 
 ---
 ## 4. 核心模块与职责
@@ -85,7 +98,9 @@ ZUOPINJI/
 | 守卫中间件 | `middleware.ts` | 拦截 `/admin/*`，未登录跳转登录页 | 规划（Phase 2） |
 | 读取层 | `server/queries/*` | 前台只读查询，强制 `published = true`，带 cache tag | 规划（Phase 3） |
 | 写入层 | `server/actions/*` | 后台全部写操作，先 `requireAdmin()` 再 Zod 校验 | 规划（Phase 3） |
-| Block 系统 | `lib/blocks/*` | 模块类型定义、校验、渲染与编辑组件注册 | 规划（Phase 1） |
+| 数据库迁移 | `supabase/migrations/*` + `supabase/seed.sql` | 建表、索引、触发器、RLS、种子内容 | 实现（Phase 1） |
+| Block 系统 | `lib/blocks/*` | 模块类型定义、校验、注册表（渲染组件在 Phase 6 接入） | 实现（Phase 1） |
+| 实体校验 | `lib/schemas/*` | 作品写入校验三档；其余实体随对应后台表单补齐 | 部分实现 |
 | 上传 | `server/actions/upload.ts` + `components/admin/UploadDropzone` | 签名直传三步流程 | 规划（Phase 3） |
 | 后台界面 | `app/admin/*` + `components/admin/*` | 9 个管理模块 | 规划（Phase 2 起） |
 
@@ -101,6 +116,11 @@ ZUOPINJI/
 | `FONT_CLASS` | `lib/fonts.ts` | 挂到 `<html>` 的类名，Phase 6 接入 `next/font/local` 后替换 |
 | `Hero` | `components/site/Hero.tsx` | `Hero({ name, role, tagline })`，用 token 排版的大字号首屏 |
 | `SectionTitle` | `components/site/SectionTitle.tsx` | `SectionTitle({ index, title })`，区块标题 + 序号 |
+| `BLOCK_TYPES` | `lib/blocks/schema.ts` | 14 种模块类型的字面量元组，数据库 CHECK 约束与之逐字一致 |
+| `BlockSchema` | `lib/blocks/schema.ts` | 发布态判别联合校验，要求内容完整 |
+| `DraftBlockSchema` | `lib/blocks/schema.ts` | 草稿态校验，只校验结构，允许内容不完整 |
+| `BLOCK_REGISTRY` | `lib/blocks/registry.ts` | 模块中文标签与默认数据，后台菜单与前台渲染共用 |
+| `CreateProjectSchema` / `UpdateProjectSchema` / `PublishProjectSchema` | `lib/schemas/project.ts` | 作品写入的三档校验（草稿 / 局部更新 / 发布） |
 
 **尚未实现**（后续阶段预期出现）：`requireAdmin()`（`lib/auth/guard.ts`）、`signSession()` / `verifySession()`（`lib/auth/session.ts`）、`BlockSchema`（`lib/blocks/schema.ts`）、`BLOCK_REGISTRY`（`lib/blocks/registry.ts`）、`createUploadTicket()` / `registerMedia()`（`server/actions/upload.ts`）、`getPublishedProjects()` / `getProjectBySlug()`（`server/queries/projects.ts`）
 
@@ -157,3 +177,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 |---|---|---|
 | 2026-09-11 | 初始化 | 创建 CODEBASE.md 骨架。仓库尚无应用代码，第 3 至第 6 节为规划结构。同批新增 `PROJECT_PLAN.md`（架构规划）与 `AGENTS.md`（协作规则）。 |
 | 2026-09-11 | Phase 0 完成 | 脚手架（Next.js 16 + TypeScript strict + Tailwind v4 + pnpm，包名 `zuopinji`）；设计 token 落地 `app/globals.css`；字体收敛到 `lib/fonts.ts`；Vitest + RTL 测试框架；Supabase 服务端客户端（经构建验证可阻断客户端引用）；占位 Hero。新增 Symbol：`FONT_STACKS`、`FONT_CLASS`、`getAdminClient`、`Hero`、`SectionTitle`。新增命令：`pnpm run test`。**注意：本机沙箱故障，全部命令需 sandbox_permissions: require_escalated；apply_patch 不可用，文件写入走提权 PowerShell。** |
+| 2026-09-11 | Phase 1 完成 | 数据库迁移 `0001_init.sql`（14 表、索引、updated_at 触发器、RLS 全表启用且零策略）与 `0002_storage.sql`（media 公开读 / portfolio-private 私有）；`seed.sql` 幂等种子；Block 系统 `lib/blocks/{schema,types,registry}.ts`（14 种模块，草稿态与发布态两层校验）；`lib/schemas/{common,project}.ts`。新增测试：`sql-migration.test.ts`（PGlite 真实执行 SQL）、`blocks.test.ts`、`project-schema.test.ts`。新增依赖：zod、@electric-sql/pglite（dev）。**注意：迁移尚未在真实 Supabase 项目上执行；`0002_storage.sql` 依赖 storage schema，无法用 PGlite 验证。** |
