@@ -1,6 +1,7 @@
 import { MediaGuard } from '@/components/site/MediaGuard'
 import { SiteFooter } from '@/components/site/SiteFooter'
 import { RevealOnScroll } from '@/components/site/RevealOnScroll'
+import { RouteProgress } from '@/components/site/RouteProgress'
 import { SiteHeader } from '@/components/site/SiteHeader'
 import { SkipLink } from '@/components/site/SkipLink'
 import { getSiteSettings, listContactChannels } from '@/server/queries/site'
@@ -34,6 +35,7 @@ export default async function SiteLayout({
       />
       <MediaGuard />
       <RevealOnScroll />
+      <RouteProgress />
       <SkipLink />
       <SiteHeader siteTitle={settings.siteTitle} />
       <main id="main">{children}</main>

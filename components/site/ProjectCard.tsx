@@ -3,6 +3,7 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { useEffect, useRef, useState } from 'react'
+import { toSelfHostedVideo } from '@/lib/media/self-hosted'
 import type { PublicProjectCard } from '@/server/queries/public'
 
 /**
@@ -40,7 +41,7 @@ export function ProjectCard({
   })
 
   const cover = project.coverImageUrl ?? project.posterUrl
-  const preview = project.coverVideoUrl
+  const preview = toSelfHostedVideo(project.coverVideoUrl)
   const meta = [project.categoryName, project.year].filter(Boolean).join(' · ')
 
 

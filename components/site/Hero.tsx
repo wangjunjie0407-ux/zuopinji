@@ -1,5 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
+import { toSelfHostedVideo } from '@/lib/media/self-hosted'
 
 export function Hero({
   name,
@@ -24,7 +25,7 @@ export function Hero({
         <div aria-hidden className="absolute inset-0">
           {mediaType === 'video' ? (
             <video
-              src={mediaUrl as string}
+              src={toSelfHostedVideo(mediaUrl) as string}
               poster={posterUrl ?? undefined}
               autoPlay
               muted

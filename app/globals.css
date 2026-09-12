@@ -260,3 +260,17 @@ body {
     scroll-behavior: auto !important;
   }
 }
+/* ============================================================
+   手机端导航反馈
+   站内跳转要等服务端响应，手机上这段等待没有视觉提示。点击链接
+   的瞬间显示一条细进度条，路由一变就收起。md 以上不渲染，
+   电脑端完全不受影响。
+   ============================================================ */
+@keyframes route-progress {
+  from { transform: translateX(-100%); }
+  to   { transform: translateX(400%); }
+}
+
+.route-progress-bar {
+  animation: route-progress 1.1s linear infinite;
+}

@@ -1,0 +1,56 @@
+'use client'
+
+import { usePathname } from 'next/navigation'
+import { useEffect, useState } from 'react'
+
+/**
+ * 手机端的跳转反馈。
+ *
+ * 站内跳转要等服务端返回，手机上这段等待没有任何提示，用户不知道
+ * 自己有没有点中。这里做两件事：
+ *   1. 点到站内链接的瞬间就显示一条细进度条（不等服务端）；
+ *   2. 路由一变就收起；万一导航失败，4 秒后自动收起。
+ *
+ * 只在手机上出现（md 以上不渲染），电脑端保持原样。
+ */
+export function RouteProgress() {
+  const pathname = usePathname()
+  const [from, setFrom] = useState<string | null>(null)
+
+  useEffect(() => {
+    const onClick = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0) return
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return
+
+      const anchor = (event.target as HTMLElement | null)?.closest('a')
+      if (!anchor) return
+
+      const href = anchor.getAttribute('href')
+      if (!href || !href.startsWith('/') || anchor.getAttribute('target') === '_blank') return
+      if (href.split('#')[0] === pathname) return
+
+      setFrom(pathname)
+    }
+
+    document.addEventListener('click', onClick, true)
+    return () => document.removeEventListener('click', onClick, true)
+  }, [pathname])
+
+  useEffect(() => {
+    if (from === null) return
+    const timer = setTimeout(() => setFrom(null), 4000)
+    return () => clearTimeout(timer)
+  }, [from])
+
+  // 路由已经变了 = 新页面到了，进度条自动收起
+  if (from === null || from !== pathname) return null
+
+  return (
+    <div
+      aria-hidden
+      className="pointer-events-none fixed inset-x-0 top-0 z-50 h-[3px] overflow-hidden md:hidden"
+    >
+      <div className="route-progress-bar h-full w-1/4 bg-brand" />
+    </div>
+  )
+}

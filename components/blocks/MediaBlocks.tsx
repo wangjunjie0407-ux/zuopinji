@@ -1,4 +1,5 @@
 import Image from 'next/image'
+import { toSelfHostedVideo } from '@/lib/media/self-hosted'
 import type {
   BeforeAfterData,
   GalleryData,
@@ -90,7 +91,7 @@ export function VideoBlock({ data }: { data: VideoData }) {
     <figure>
       <div className="relative w-full overflow-hidden bg-bg">
         <video
-          src={data.url}
+          src={toSelfHostedVideo(data.url)}
           poster={data.poster}
           controls
           controlsList="nodownload"

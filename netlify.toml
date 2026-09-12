@@ -19,3 +19,10 @@
 # 少了这一节，Netlify 只会把 .next 目录当静态文件发布 —— 站内所有路由都会 404。
 [[plugins]]
   package = "@netlify/plugin-nextjs"
+
+# 站点自托管的成品视频（public/media/video/）。静态文件由 CDN 直接提供，
+# 这里只声明缓存策略，让浏览器与 CDN 都能复用。
+[[headers]]
+  for = "/media/video/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, stale-while-revalidate=604800"
