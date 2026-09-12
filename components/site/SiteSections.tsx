@@ -41,9 +41,11 @@ export function SelectedWorks({
   return (
     <Wrap>
       <Intro title={title ?? '精选作品'} subtitle={subtitle} />
-      <ul className="grid gap-x-8 gap-y-20 md:grid-cols-2">
+      {/* 精选作品一律单列全宽。
+          作品是视频，尺寸就是观感 —— 半宽的格子看不出镜头运动。 */}
+      <ul className="grid gap-y-20">
         {projects.map((project, index) => (
-          <li key={project.id} data-reveal style={revealDelay(index)} className={index % 3 === 0 ? 'md:col-span-2' : ''}>
+          <li key={project.id} data-reveal style={revealDelay(index)}>
             <ProjectCard project={project} index={index} />
           </li>
         ))}
