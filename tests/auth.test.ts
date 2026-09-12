@@ -54,11 +54,27 @@ describe('会话令牌', () => {
     expect(await verifySessionToken(token)).toEqual({ sessionVersion: 3 })
   })
 
-  it('被篡改的令牌被拒绝', async () => {
+  it('被篡改的签名被拒绝', async () => {
     const token = await signSession(1)
-    const lastChar = token.slice(-1)
-    const tampered = token.slice(0, -1) + (lastChar === 'A' ? 'B' : 'A')
-    expect(await verifySessionToken(tampered)).toBeNull()
+    const [header, payload, signature] = token.split('.')
+
+    // 改签名的第一个字符。签名是 HMAC-SHA256（32 字节）的 base64url，
+    // 共 43 个字符：最后一个字符里有 2 个「未被使用的填充位」，
+    // 改它有时会解出完全相同的字节，令牌依然有效 —— 那样测不出问题，
+    // 之前的写法就是因此偶发失败的。第一个字符的 6 位全都有意义。
+    const tamperedSignature = (signature[0] === 'A' ? 'B' : 'A') + signature.slice(1)
+    expect(await verifySessionToken(`${header}.${payload}.${tamperedSignature}`)).toBeNull()
+  })
+
+  it('载荷被改写但签名未变的令牌被拒绝', async () => {
+    const token = await signSession(1)
+    const [header, payload, signature] = token.split('.')
+
+    // 签名必须覆盖载荷：改动会话版本号而沿用原签名，一定要被拒。
+    const claims = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'))
+    claims.sv = 99
+    const rewritten = Buffer.from(JSON.stringify(claims)).toString('base64url')
+    expect(await verifySessionToken(`${header}.${rewritten}.${signature}`)).toBeNull()
   })
 
   it('过期令牌被拒绝', async () => {
