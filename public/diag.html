@@ -13,14 +13,13 @@
   h2 { font-size:13px; color:#9a9a9a; margin:24px 0 6px; letter-spacing:.08em; }
   pre { background:#141416; border:1px solid #26262a; padding:12px; border-radius:8px;
         white-space:pre-wrap; word-break:break-all; font-size:13px; margin:0; }
-  .ok { color:#6ce08a } .bad { color:#ff7b72 } .warn { color:#ffd479 }
-  video { width:100%; background:#000; border:1px solid #26262a; border-radius:8px; margin-top:8px; }
   .hint { color:#9a9a9a; font-size:13px }
+  video { width:100%; background:#000; border:1px solid #26262a; border-radius:8px; margin-top:8px; }
 </style>
 </head>
 <body>
 <h1>视频播放诊断</h1>
-<p class="hint">这是临时页面，看完我会删除。请把这一页从上到下截图发回。</p>
+<p class="hint">临时页面，看完我会删除。请把整页截图发回。</p>
 
 <h2>1 设备信息</h2>
 <pre id="env">读取中…</pre>
@@ -28,99 +27,87 @@
 <h2>2 编码支持能力</h2>
 <pre id="codec">读取中…</pre>
 
-<h2>3 到存储服务器的下载速度</h2>
+<h2>3 通路速度对比</h2>
 <pre id="net">测试中…</pre>
 
-<h2>4 测试：骑士与黑龙（H.264 / 36.8MB / 1080p）</h2>
+<h2>4 新方案：同域地址播放</h2>
 <pre id="r1">等待…</pre>
 <video id="v1" playsinline muted controls preload="auto"></video>
 
-<h2>5 测试：小小人（H.265-HEVC / 7.5MB / 720p）</h2>
+<h2>5 旧方案：直连境外存储播放</h2>
 <pre id="r2">等待…</pre>
 <video id="v2" playsinline muted controls preload="auto"></video>
 
 <script>
 (function () {
+  var P = '/media/library/07161d55-fd1e-4612-b159-e756ee585956.mp4';
   var A = 'https://lbqiodtbezuqsqptfprj.supabase.co/storage/v1/object/public/media/library/07161d55-fd1e-4612-b159-e756ee585956.mp4';
-  var B = 'https://lbqiodtbezuqsqptfprj.supabase.co/storage/v1/object/public/media/library/69e93b43-07fb-45d9-bea6-ec253eeca7ef.mp4';
   function set(id, text) { document.getElementById(id).textContent = text; }
 
   var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
   set('env', [
     'UA: ' + navigator.userAgent,
-    '平台: ' + (navigator.platform || '-'),
-    '屏幕: ' + screen.width + 'x' + screen.height + '  DPR ' + (window.devicePixelRatio || 1),
+    '平台: ' + (navigator.platform || '-') + '   屏幕: ' + screen.width + 'x' + screen.height,
     '网络类型: ' + (conn.effectiveType || '未知') + '  预估带宽: ' + (conn.downlink || '?') + ' Mbps',
-    '省流模式: ' + (conn.saveData ? '开启' : '关闭'),
-    '语言: ' + navigator.language
+    '省流模式: ' + (conn.saveData ? '开启' : '关闭')
   ].join('\n'));
 
   var p = document.createElement('video');
-  var codecs = [
-    ['H.264 (骑士与黑龙用的)', 'video/mp4; codecs="avc1.640028"'],
-    ['H.265 / HEVC (小小人用的)', 'video/mp4; codecs="hvc1.1.6.L93.B0"'],
-    ['H.265 别名 hev1', 'video/mp4; codecs="hev1.1.6.L93.B0"'],
-    ['AV1', 'video/mp4; codecs="av01.0.05M.08"'],
-    ['VP9', 'video/webm; codecs="vp9"']
-  ];
-  set('codec', codecs.map(function (c) {
-    var r = p.canPlayType(c[1]) || '不支持';
-    return c[0] + '\n    → ' + (r === '' ? '❌ 不支持' : '✅ ' + r);
+  set('codec', [
+    ['H.264（两条作品之一）', 'video/mp4; codecs="avc1.640028"'],
+    ['H.265 / HEVC（另一条）', 'video/mp4; codecs="hvc1.1.6.L93.B0"']
+  ].map(function (c) {
+    var r = p.canPlayType(c[1]);
+    return c[0] + '\n    → ' + (r === '' ? '不支持' : r);
   }).join('\n\n'));
 
-  var t0 = performance.now();
-  fetch(A, { headers: { Range: 'bytes=0-2999999' } })
-    .then(function (r) { return r.arrayBuffer().then(function (buf) { return { r: r, buf: buf }; }); })
-    .then(function (o) {
-      var secs = (performance.now() - t0) / 1000;
-      var mb = o.buf.byteLength / 1048576;
-      set('net', [
-        'HTTP 状态: ' + o.r.status + '（206 = 支持分段）',
-        '下载: ' + mb.toFixed(2) + ' MB',
-        '耗时: ' + secs.toFixed(2) + ' 秒',
-        '速度: ' + (mb / secs * 8).toFixed(2) + ' Mbps',
-        (mb / secs * 8) < 3 ? '⚠️ 速度偏低，播 1.4 Mbps 的视频会经常缓冲' : '✅ 速度够用'
-      ].join('\n'));
-    })
-    .catch(function (e) { set('net', '❌ 下载失败：' + e.message + '\n说明手机到存储服务器的通路有问题'); });
+  function speed(url, label) {
+    var t0 = performance.now();
+    return fetch(url, { headers: { Range: 'bytes=0-2999999' } })
+      .then(function (r) { return r.arrayBuffer().then(function (buf) { return { r: r, buf: buf }; }); })
+      .then(function (o) {
+        var secs = (performance.now() - t0) / 1000;
+        var mb = o.buf.byteLength / 1048576;
+        return label + '\n    HTTP ' + o.r.status + ' · ' + mb.toFixed(2) + ' MB / ' + secs.toFixed(2) +
+               ' 秒 = ' + (mb / secs * 8).toFixed(2) + ' Mbps';
+      })
+      .catch(function (e) { return label + '\n    失败：' + e.message; });
+  }
+  Promise.all([speed(P, '① 同域转发（新方案）'), speed(A, '② 直连境外存储（旧方案）')])
+    .then(function (lines) {
+      set('net', lines.join('\n\n') + '\n\n②明显低于①（或②失败）就说明改对了。');
+    });
 
-  function probe(id, src, autoplay, label) {
+  function probe(id, src, label) {
     var v = document.getElementById(id);
     var el = document.getElementById(label);
     var log = [];
-    function mark(s) { log.push(new Date().toISOString().substr(14, 8) + '  ' + s); el.textContent = log.join('\n'); }
-    ['loadstart','loadedmetadata','loadeddata','canplay','playing','waiting','stalled','suspend','error','abort','emptied']
-      .forEach(function (ev) {
-        v.addEventListener(ev, function () {
-          var extra = '';
-          if (ev === 'error' && v.error) extra = '  ← code=' + v.error.code + ' ' + (v.error.message || '');
-          if (ev === 'loadedmetadata') extra = '  ← ' + v.videoWidth + 'x' + v.videoHeight + ' 时长 ' + Math.round(v.duration) + 's';
-          mark(ev + extra);
-        });
+    function mark(s) { log.push(s); el.textContent = log.join('\n'); }
+    ['loadedmetadata','canplay','playing','waiting','stalled','error'].forEach(function (ev) {
+      v.addEventListener(ev, function () {
+        var extra = '';
+        if (ev === 'error' && v.error) extra = '  ← 错误码 ' + v.error.code;
+        if (ev === 'loadedmetadata') extra = '  ← ' + v.videoWidth + 'x' + v.videoHeight + ' · ' + Math.round(v.duration) + ' 秒';
+        mark(ev + extra);
       });
-    v.src = src;
-    v.muted = true;
-    v.preload = 'auto';
-    if (autoplay) { v.autoplay = true; v.loop = true; }
-
+    });
+    v.src = src; v.muted = true; v.preload = 'auto'; v.autoplay = true; v.loop = true;
     var n = 0;
     var timer = setInterval(function () {
       n++;
       mark('第 ' + n + ' 秒  进度=' + v.currentTime.toFixed(1) + 's  就绪=' + v.readyState +
-           '  网络=' + v.networkState + '  已缓冲=' + (v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(1) + 's' : '0') +
-           (v.error ? '  错误码=' + v.error.code : ''));
-      if (n >= 12) {
+           '  网络=' + v.networkState + (v.error ? '  错误码=' + v.error.code : ''));
+      if (n >= 10) {
         clearInterval(timer);
-        var verdict = (v.error) ? '❌ 播放失败（错误码 ' + v.error.code + '）'
-                    : (v.currentTime > 0.5 ? '✅ 能播（12 秒走了 ' + v.currentTime.toFixed(1) + ' 秒）'
-                    : '❌ 一直卡在 0 秒没有进展');
-        mark('—— 结论：' + verdict);
+        mark('—— ' + (v.error ? '失败（错误码 ' + v.error.code + '）'
+                 : (v.currentTime > 0.5 ? '能播：10 秒走了 ' + v.currentTime.toFixed(1) + ' 秒'
+                 : '卡住：一直停在 0 秒')));
       }
     }, 1000);
   }
 
-  probe('v1', A, true, 'r1');
-  setTimeout(function () { probe('v2', B, true, 'r2'); }, 14000);
+  probe('v1', P, 'r1');
+  setTimeout(function () { probe('v2', A, 'r2'); }, 12000);
 })();
 </script>
 </body>
