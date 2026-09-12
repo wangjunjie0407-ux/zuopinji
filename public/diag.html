@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>视频播放诊断（临时）</title>
+<style>
+  :root { color-scheme: dark; }
+  body { margin:0; padding:18px; background:#0b0b0c; color:#e8e8e8;
+         font:15px/1.75 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; }
+  h1 { font-size:17px; margin:0 0 6px; letter-spacing:.04em; }
+  h2 { font-size:13px; color:#9a9a9a; margin:24px 0 6px; letter-spacing:.08em; }
+  pre { background:#141416; border:1px solid #26262a; padding:12px; border-radius:8px;
+        white-space:pre-wrap; word-break:break-all; font-size:13px; margin:0; }
+  .ok { color:#6ce08a } .bad { color:#ff7b72 } .warn { color:#ffd479 }
+  video { width:100%; background:#000; border:1px solid #26262a; border-radius:8px; margin-top:8px; }
+  .hint { color:#9a9a9a; font-size:13px }
+</style>
+</head>
+<body>
+<h1>视频播放诊断</h1>
+<p class="hint">这是临时页面，看完我会删除。请把这一页从上到下截图发回。</p>
+
+<h2>1 设备信息</h2>
+<pre id="env">读取中…</pre>
+
+<h2>2 编码支持能力</h2>
+<pre id="codec">读取中…</pre>
+
+<h2>3 到存储服务器的下载速度</h2>
+<pre id="net">测试中…</pre>
+
+<h2>4 测试：骑士与黑龙（H.264 / 36.8MB / 1080p）</h2>
+<pre id="r1">等待…</pre>
+<video id="v1" playsinline muted controls preload="auto"></video>
+
+<h2>5 测试：小小人（H.265-HEVC / 7.5MB / 720p）</h2>
+<pre id="r2">等待…</pre>
+<video id="v2" playsinline muted controls preload="auto"></video>
+
+<script>
+(function () {
+  var A = 'https://lbqiodtbezuqsqptfprj.supabase.co/storage/v1/object/public/media/library/07161d55-fd1e-4612-b159-e756ee585956.mp4';
+  var B = 'https://lbqiodtbezuqsqptfprj.supabase.co/storage/v1/object/public/media/library/69e93b43-07fb-45d9-bea6-ec253eeca7ef.mp4';
+  function set(id, text) { document.getElementById(id).textContent = text; }
+
+  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection || {};
+  set('env', [
+    'UA: ' + navigator.userAgent,
+    '平台: ' + (navigator.platform || '-'),
+    '屏幕: ' + screen.width + 'x' + screen.height + '  DPR ' + (window.devicePixelRatio || 1),
+    '网络类型: ' + (conn.effectiveType || '未知') + '  预估带宽: ' + (conn.downlink || '?') + ' Mbps',
+    '省流模式: ' + (conn.saveData ? '开启' : '关闭'),
+    '语言: ' + navigator.language
+  ].join('\n'));
+
+  var p = document.createElement('video');
+  var codecs = [
+    ['H.264 (骑士与黑龙用的)', 'video/mp4; codecs="avc1.640028"'],
+    ['H.265 / HEVC (小小人用的)', 'video/mp4; codecs="hvc1.1.6.L93.B0"'],
+    ['H.265 别名 hev1', 'video/mp4; codecs="hev1.1.6.L93.B0"'],
+    ['AV1', 'video/mp4; codecs="av01.0.05M.08"'],
+    ['VP9', 'video/webm; codecs="vp9"']
+  ];
+  set('codec', codecs.map(function (c) {
+    var r = p.canPlayType(c[1]) || '不支持';
+    return c[0] + '\n    → ' + (r === '' ? '❌ 不支持' : '✅ ' + r);
+  }).join('\n\n'));
+
+  var t0 = performance.now();
+  fetch(A, { headers: { Range: 'bytes=0-2999999' } })
+    .then(function (r) { return r.arrayBuffer().then(function (buf) { return { r: r, buf: buf }; }); })
+    .then(function (o) {
+      var secs = (performance.now() - t0) / 1000;
+      var mb = o.buf.byteLength / 1048576;
+      set('net', [
+        'HTTP 状态: ' + o.r.status + '（206 = 支持分段）',
+        '下载: ' + mb.toFixed(2) + ' MB',
+        '耗时: ' + secs.toFixed(2) + ' 秒',
+        '速度: ' + (mb / secs * 8).toFixed(2) + ' Mbps',
+        (mb / secs * 8) < 3 ? '⚠️ 速度偏低，播 1.4 Mbps 的视频会经常缓冲' : '✅ 速度够用'
+      ].join('\n'));
+    })
+    .catch(function (e) { set('net', '❌ 下载失败：' + e.message + '\n说明手机到存储服务器的通路有问题'); });
+
+  function probe(id, src, autoplay, label) {
+    var v = document.getElementById(id);
+    var el = document.getElementById(label);
+    var log = [];
+    function mark(s) { log.push(new Date().toISOString().substr(14, 8) + '  ' + s); el.textContent = log.join('\n'); }
+    ['loadstart','loadedmetadata','loadeddata','canplay','playing','waiting','stalled','suspend','error','abort','emptied']
+      .forEach(function (ev) {
+        v.addEventListener(ev, function () {
+          var extra = '';
+          if (ev === 'error' && v.error) extra = '  ← code=' + v.error.code + ' ' + (v.error.message || '');
+          if (ev === 'loadedmetadata') extra = '  ← ' + v.videoWidth + 'x' + v.videoHeight + ' 时长 ' + Math.round(v.duration) + 's';
+          mark(ev + extra);
+        });
+      });
+    v.src = src;
+    v.muted = true;
+    v.preload = 'auto';
+    if (autoplay) { v.autoplay = true; v.loop = true; }
+
+    var n = 0;
+    var timer = setInterval(function () {
+      n++;
+      mark('第 ' + n + ' 秒  进度=' + v.currentTime.toFixed(1) + 's  就绪=' + v.readyState +
+           '  网络=' + v.networkState + '  已缓冲=' + (v.buffered.length ? v.buffered.end(v.buffered.length - 1).toFixed(1) + 's' : '0') +
+           (v.error ? '  错误码=' + v.error.code : ''));
+      if (n >= 12) {
+        clearInterval(timer);
+        var verdict = (v.error) ? '❌ 播放失败（错误码 ' + v.error.code + '）'
+                    : (v.currentTime > 0.5 ? '✅ 能播（12 秒走了 ' + v.currentTime.toFixed(1) + ' 秒）'
+                    : '❌ 一直卡在 0 秒没有进展');
+        mark('—— 结论：' + verdict);
+      }
+    }, 1000);
+  }
+
+  probe('v1', A, true, 'r1');
+  setTimeout(function () { probe('v2', B, true, 'r2'); }, 14000);
+})();
+</script>
+</body>
+</html>
