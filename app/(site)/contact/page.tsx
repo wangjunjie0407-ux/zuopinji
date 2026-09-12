@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { ContactSection } from '@/components/site/SiteSections'
-import { getSiteSettings, listContactChannels } from '@/server/queries/site'
+import { getSiteSettings, listContactChannels } from '@/server/queries/public-content'
 
 export const dynamic = 'force-dynamic'
 

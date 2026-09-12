@@ -3,8 +3,8 @@ import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
 import { BlockRenderer } from '@/components/blocks/registry'
-import { getProjectNeighbours, getPublicProjectBySlug } from '@/server/queries/public'
-import { getSiteSettings } from '@/server/queries/site'
+import { getProjectNeighbours, getPublicProjectBySlug } from '@/server/queries/public-content'
+import { getSiteSettings } from '@/server/queries/public-content'
 
 export const dynamic = 'force-dynamic'
 

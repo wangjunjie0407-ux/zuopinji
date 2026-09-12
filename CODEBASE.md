@@ -72,7 +72,8 @@ ZUOPINJI/
 │  │  └─ guard.ts            getAdminSession() / requireAdmin()（server-only）
 │  ├─ blocks/                Block 系统：schema.ts（唯一真源）/ types.ts / registry.ts
 │  ├─ schemas/               common.ts / project.ts
-│  └─ supabase/admin.ts      getAdminClient()（server-only）
+│  ├─ supabase/admin.ts      getAdminClient()（server-only）
+│  └─ media/                  constants.ts（MIME/体积限制）/ url.ts（前台媒体地址同域改写）
 ├─ lib/site/types.ts         站点设置、个人介绍、技能、联系、首页区块、工作流、简历版本类型
 ├─ server/
 │  ├─ queries/dashboard.ts   getDashboardStats()：概览页真实统计
@@ -80,6 +81,7 @@ ZUOPINJI/
 │  ├─ queries/site.ts        getSiteSettings / getAboutProfile / listSkills / listContactChannels / listHomepageSections / listWorkflowSteps / listFeaturedProjects
 │  ├─ queries/resume.ts      listResumeFiles()：简历版本历史
 │  ├─ queries/public.ts       前台读取层：只读已发布内容与可见模块，且只渲染通过严格校验的模块
+│  ├─ queries/public-content.ts 前台【唯一】出口：在 public/site/resume 之上做媒体地址同域改写（后台不受影响）
 │  ├─ actions/site.ts        updateSiteSettings / updateAboutProfile / 技能与联系的增删改排序 / 首页区块与工作流步骤 / 联系方式
 │  ├─ actions/resume.ts      createPrivateUploadTicket / saveResumeVersion / activateResumeVersion / deleteResumeVersion
 │  ├─ queries/projects.ts    listProjects / listCategories / getProjectDetail / takenSlugs
@@ -96,6 +98,8 @@ ZUOPINJI/
 ├─ package.json              scripts: dev / build / start / lint / test / test:watch / check:env / check:db
 ├─ public/                   示例 svg（Phase 6 清理）+ pdfjs/pdf.worker.min.mjs（pdf.js 的 worker，1.2MB 第三方产物，已在 eslint 中排除）
 ├─ .env.example              环境变量样例（仅键，无真实值）
+├─ netlify.toml             部署配置：Next.js Runtime 插件 + /media/* 同域转发（见 DEPLOY.md）
+├─ DEPLOY.md                部署手册：站点信息、环境变量、密钥轮换、已知限制
 ├─ AGENTS.md / CODEBASE.md / PROJECT_PLAN.md
 └─ docs/superpowers/plans/   各阶段实施计划
 ```
@@ -120,6 +124,7 @@ ZUOPINJI/
 | Block 系统 | `lib/blocks/*` | 模块类型定义、校验、注册表（渲染组件在 Phase 6 接入） | 实现（Phase 1） |
 | 实体校验 | `lib/schemas/*` | 作品写入校验三档；其余实体随对应后台表单补齐 | 部分实现 |
 | 上传 | `server/actions/media.ts` + `components/admin/MediaLibrary.tsx` | 签名直传三步流程：签发票据 → 浏览器 PUT → 登记素材；含引用检查删除 | 实现（Phase 3） |
+| 前台媒体出口 | `server/queries/public-content.ts` + `lib/media/url.ts` | 前台读取的唯一入口：把对象存储直链改写成 `/media/...` 由本站域名转发；后台与数据库保留原始直链 | 实现（2026-09-12） |
 | 后台界面 | `app/admin/*` + `components/admin/*` | 登录、外壳、Dashboard 占位、修改密码已实现；其余八个模块待建 | 部分实现 |
 
 ---
@@ -140,6 +145,8 @@ ZUOPINJI/
 | `ADMIN_NAV` / `getNavItem()` / `isNavItemActive()` | `lib/admin/nav.ts` | 九项后台导航的单一来源，侧边栏与页面标题共用 |
 | `getDashboardStats()` | `server/queries/dashboard.ts` | 概览页真实统计（作品/素材/站点内容/最近更新） |
 | `formatBytes()` | `lib/format.ts` | 字节数可读化 |
+| `toSiteMediaUrl()` / `withSiteMediaUrls()` | `lib/media/url.ts` | 把对象存储公开直链改写成 `/media/...`（后者递归遍历对象与模块 JSON）；只允许前台出口调用 |
+| 前台读取出口 | `server/queries/public-content.ts` | 与底层同名函数的包装；`app/(site)/**` 只从这里取数据，后台继续用原始直链 |
 | `AdminNav` / `ModulePlaceholder` | `components/admin/*` | 后台导航与未开工模块占位 |
 | `Hero` | `components/site/Hero.tsx` | `Hero({ name, role, tagline })`，用 token 排版的大字号首屏 |
 | `SectionTitle` | `components/site/SectionTitle.tsx` | `SectionTitle({ index, title })`，区块标题 + 序号 |
@@ -157,8 +164,9 @@ ZUOPINJI/
 前台读取：
 
 ```
-浏览器 → app/(site)/** → server/queries/** → lib/supabase/admin.ts → Supabase
-                              ↑ lib/cache/tags.ts 打 cache tag
+浏览器 → app/(site)/** → server/queries/public-content.ts（媒体地址同域改写）
+                       → server/queries/{public,site,resume}.ts → lib/supabase/admin.ts → Supabase
+浏览器 → /media/* → netlify.toml 的转发规则 → 对象存储（浏览器不直连境外域名）
 ```
 
 后台写入：
@@ -193,6 +201,7 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | `ADMIN_SESSION_SECRET` | 仅服务端 | JWT 签名密钥 |
 | `ADMIN_PASSWORD` | 仅服务端 | 仅用于首次初始化管理员密码 |
 | `SUPABASE_MEDIA_BUCKET` | 仅服务端 | 默认 `media` |
+| `NEXT_PUBLIC_SITE_URL` | 公开 | 站点正式地址：sitemap / robots / `metadataBase`（分享卡片需要绝对地址） |
 
 ---
 
@@ -215,3 +224,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-11 | Phase 4 完成 | 新增 `lib/blocks/fields.ts`（FieldSpec 字段描述体系）、`components/admin/blocks/BlockDataForm.tsx`（通用表单渲染器）、`components/admin/MediaPicker.tsx`、`components/admin/ProjectEditor.tsx`、`app/admin/(studio)/projects/[id]/page.tsx`；注册表中为 14 种模块声明编辑字段；作品列表补齐搜索与筛选（筛选时自动禁用拖拽）。端到端实测（真实数据库）：拼音 slug 自动生成、无封面时发布被拒、写入 5 种模块并读回顺序一致、倒序保存后顺序确实改变、模块隐藏状态持久化、补封面后发布成功、删除后查不到。测试 13 文件 88 用例，lint 0 警告。 |
 | 2026-09-11 | Phase 5 完成 | 新增 `lib/site/types.ts`、`server/queries/{site,resume}.ts`、`server/actions/{site,resume}.ts`、`components/admin/{fields.jsx,AboutForm,SkillsManager,ContactManager,SiteSettingsForm,HomepageManager,ResumeManager}.tsx`；九个后台模块全部可用。简历模块在浏览器端用 pdf.js 把 PDF 逐页渲染成图片，原始 PDF 存进 portfolio-private 私有桶（公网无任何读取路径）。**同时修正 Next 16 的重大变更：middleware.ts 已弃用，迁移为 proxy.ts（导出函数改名 proxy），迁移后访问控制复测正常。** 新增依赖 pdfjs-dist 6.3.289。lint 0 警告 0 错误，测试 13 文件 88 用例。 |
 | 2026-09-11 | Phase 6 完成（前台） | 新增 `server/queries/public.ts`（前台读取层）、`components/blocks/*`（14 种模块的前台渲染，各写各的版式）、`components/site/{SiteHeader,SiteFooter,MediaGuard,ProjectCard,SiteSections}.tsx`、重写 `Hero.tsx`、新增 `app/(site)/` 全部页面与 `app/{sitemap,robots}.ts`，删除旧占位首页与已无用的 SectionTitle。首页区块顺序与显隐完全由数据库驱动。实测：首页/作品列表/作品详情/关于/联系全部 200 且内容命中；sitemap 含作品地址；robots 禁止收录 /admin；预览保护在真实媒体下验证（首页卡片与详情页封面均 draggable=false、无 download 属性、图片经 next/image 优化而非原图直链）。测试 13 文件 87 用例，lint 0 警告。 |
+| 2026-09-12 | 媒体改为同域转发（部署到 Netlify） | 站点上线 Netlify（`zuopinji04.netlify.app`），新增 `netlify.toml`（`@netlify/plugin-nextjs`，缺它会把 `.next` 当静态目录发布导致全站 404）与 `DEPLOY.md`。**本次根因**：手机端在非公司网络下两条作品视频都播不出来；服务端实测无问题（moov 前置、6 种 Range 形式全部 206、容器结构正常、封面仅 33KB），差异只在「手机到境外对象存储的通路」。新增 `lib/media/url.ts`（`toSiteMediaUrl` / `withSiteMediaUrls`）与 `server/queries/public-content.ts`（前台唯一出口），`app/(site)/**` 全部改为从 `public-content` 读取，后台仍用原始直链（改写会使上传登记与引用检查的字符串比对失效）；`app/layout.tsx` 增加 `metadataBase`。新增 `tests/media-url.test.ts`（8 用例，锁定私有桶与外部地址不得被改写）。测试 14 文件 95 用例，lint 0。 |

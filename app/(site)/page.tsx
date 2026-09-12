@@ -11,7 +11,7 @@ import {
   getHomepageData,
   type HomepageData,
   type HomepageSectionView,
-} from '@/server/queries/public'
+} from '@/server/queries/public-content'
 
 export const dynamic = 'force-dynamic'
 
