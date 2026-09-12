@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
 import { ContactSection, SkillsGrid } from '@/components/site/SiteSections'
-import { getAboutProfile, getSiteSettings, listContactChannels, listSkills } from '@/server/queries/public-content'
+import { getAboutProfile, getSiteSettings, listContactChannels, listSkills } from '@/server/queries/site'
 
 export const dynamic = 'force-dynamic'
 

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { listResumeFiles } from '@/server/queries/public-content'
-import { getSiteSettings } from '@/server/queries/public-content'
+import { listResumeFiles } from '@/server/queries/resume'
+import { getSiteSettings } from '@/server/queries/site'
 
 export const dynamic = 'force-dynamic'
 

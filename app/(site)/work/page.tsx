@@ -2,8 +2,8 @@ import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ProjectCard } from '@/components/site/ProjectCard'
 import { revealDelay } from '@/lib/reveal'
-import { listPublicProjects } from '@/server/queries/public-content'
-import { getSiteSettings } from '@/server/queries/public-content'
+import { listPublicProjects } from '@/server/queries/public'
+import { getSiteSettings } from '@/server/queries/site'
 
 export const dynamic = 'force-dynamic'
 

@@ -19,15 +19,3 @@
 # 少了这一节，Netlify 只会把 .next 目录当静态文件发布 —— 站内所有路由都会 404。
 [[plugins]]
   package = "@netlify/plugin-nextjs"
-
-# 媒体同域转发。
-#
-# 背景：媒体默认存在 Supabase 对象存储（境外）。国内直连这条通路很差，
-# 结果就是「公司局域网能播、外面任何网络都播不了」。
-# 这一条把 /media/* 转到 Supabase，浏览器只与本站域名通信，
-# 境外那一跳由 Netlify 的服务器承担。
-[[redirects]]
-  from = "/media/*"
-  to = "https://lbqiodtbezuqsqptfprj.supabase.co/storage/v1/object/public/media/:splat"
-  status = 200
-  force = true
