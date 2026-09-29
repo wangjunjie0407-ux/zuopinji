@@ -14,10 +14,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    // suppressHydrationWarning：前台布局的内联脚本会在水合前给 <html> 打上
-    // data-reveal-ready 标记（见 app/(site)/layout.tsx），属性差异是预期内的。
-    // 该选项只作用于 <html> 自身属性，不会掩盖子树里的不一致。
-    <html lang="zh-CN" style={FONT_VARIABLES as React.CSSProperties} suppressHydrationWarning>
+    <html lang="zh-CN" style={FONT_VARIABLES as React.CSSProperties}>
       <body>{children}</body>
     </html>
   )

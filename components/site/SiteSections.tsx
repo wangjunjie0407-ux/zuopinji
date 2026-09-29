@@ -1,8 +1,6 @@
 import Image from 'next/image'
 import Link from 'next/link'
 import { revealDelay } from '@/lib/reveal'
-import { contactHref, isExternalHref } from '@/lib/site/contact'
-import { CopyValue } from './CopyValue'
 import { ProjectCard } from './ProjectCard'
 import type { AboutProfile, ContactChannel, Skill, WorkflowStep } from '@/lib/site/types'
 import type { PublicProjectCard } from '@/server/queries/public'
@@ -200,30 +198,27 @@ export function ContactSection({ channels }: { channels: ContactChannel[] }) {
 
       {channels.length > 0 ? (
         <ul className="mt-16 grid gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
-          {channels.map((channel, index) => {
-            const href = contactHref(channel)
-            return (
-              <li key={channel.id} className="bg-bg px-6 py-7" data-reveal style={revealDelay(index, 70)}>
-                <p className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-                  {channel.label}
+          {channels.map((channel, index) => (
+            <li key={channel.id} className="bg-bg px-6 py-7" data-reveal style={revealDelay(index, 70)}>
+              <p className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
+                {channel.label}
+              </p>
+              {channel.url ? (
+                <a
+                  href={channel.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-4 block break-all font-display text-[clamp(18px,1.6vw,22px)] text-ink transition-colors duration-200 hover:text-brand"
+                >
+                  {channel.value ?? channel.url}
+                </a>
+              ) : (
+                <p className="mt-4 break-all font-display text-[clamp(18px,1.6vw,24px)] text-ink">
+                  {channel.value ?? '—'}
                 </p>
-                {href ? (
-                  <a
-                    href={href}
-                    {...(isExternalHref(href) ? { target: '_blank', rel: 'noreferrer' } : {})}
-                    className="mt-4 block break-all font-display text-[clamp(18px,1.6vw,24px)] text-ink transition-colors duration-200 hover:text-brand"
-                  >
-                    {channel.value ?? channel.url}
-                  </a>
-                ) : channel.value ? (
-                  // 微信号等没有链接协议的，给一键复制
-                  <CopyValue value={channel.value} label={channel.label} />
-                ) : (
-                  <p className="mt-4 font-display text-[clamp(18px,1.6vw,24px)] text-ink">—</p>
-                )}
-              </li>
-            )
-          })}
+              )}
+            </li>
+          ))}
         </ul>
       ) : null}
     </Wrap>

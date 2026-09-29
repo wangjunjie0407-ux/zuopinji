@@ -1,4 +1,3 @@
-import { contactHref, isExternalHref } from '@/lib/site/contact'
 import type { ContactChannel } from '@/lib/site/types'
 
 export function SiteFooter({
@@ -19,28 +18,27 @@ export function SiteFooter({
         </div>
 
         <ul className="flex flex-wrap gap-6">
-          {contact.map((channel) => {
-            const href = contactHref(channel)
-            return href ? (
+          {contact.map((channel) =>
+            channel.url ? (
               <li key={channel.id}>
                 <a
-                  href={href}
-                  {...(isExternalHref(href) ? { target: '_blank', rel: 'noreferrer' } : {})}
+                  href={channel.url}
+                  target="_blank"
+                  rel="noreferrer"
                   className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground transition-colors duration-200 hover:text-ink"
                 >
                   {channel.label}
                 </a>
               </li>
             ) : (
-              // 没有链接的（如微信）把值一并显示，否则页脚只剩一个标签没有用处
               <li
                 key={channel.id}
                 className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground"
               >
-                {channel.value ? `${channel.label} · ${channel.value}` : channel.label}
+                {channel.label}
               </li>
-            )
-          })}
+            ),
+          )}
         </ul>
       </div>
 

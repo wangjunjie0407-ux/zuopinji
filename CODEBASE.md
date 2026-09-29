@@ -149,10 +149,6 @@ ZUOPINJI/
 | `toSelfHostedVideo()` | `lib/media/self-hosted.ts` | 把对象存储里的成品视频地址换成站点内路径（`/media/video/...`）。三处调用：Hero、ProjectCard、VideoBlock。数据库仍保存原始地址 |
 | `RouteProgress` | `components/site/RouteProgress.tsx` | 手机端跳转反馈：点击站内链接的瞬间显示顶部细进度条，路由变化即收起，4 秒超时兜底。`md:hidden`，电脑端不渲染 |
 
-| `contactHref()` / `isExternalHref()` | `lib/site/contact.ts` | 联系方式的可点击地址：url 优先，邮箱/电话推导 mailto:/tel:，微信返回 null。`ContactSection` 与 `SiteFooter` 共用 |
-| `CopyValue` | `components/site/CopyValue.tsx` | 一键复制（微信号等无链接协议的联系方式），Clipboard API 失败时退回 execCommand |
-| `SiteHeader` | `components/site/SiteHeader.tsx` | 客户端组件（需 usePathname）：当前页 aria-current + 品牌色下划线，链接点击区 ≥44px |
-
 | `AdminNav` / `ModulePlaceholder` | `components/admin/*` | 后台导航与未开工模块占位 |
 | `Hero` | `components/site/Hero.tsx` | `Hero({ name, role, tagline })`，用 token 排版的大字号首屏 |
 | `SectionTitle` | `components/site/SectionTitle.tsx` | `SectionTitle({ index, title })`，区块标题 + 序号 |
@@ -233,4 +229,3 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-12 | 首页精选作品改版（视觉 + 手机端自动播放） | 用户反馈「同为精选作品，两个卡片尺寸差一倍」。根因是 `SiteSections.tsx` 里的 `index % 3 === 0 ? 'md:col-span-2'` —— 每第三个作品横跨两列，2 个精选时第一个占满整行、第二个只占一半。改为**单列全宽**（实测两个卡片均 1360×765，画幅 16:9 = 源片原始比例，不再裁画面）；`ProjectCard` 画幅由 16:10 改 16:9，标题排版改为「编号 + 标题（左）/ 分类·年份（右）」一行。同时新增手机端预览视频的视口自动播放：无悬停能力的设备滑到屏幕中间自动静音播放、滑出即卸载（实测顶部分钟无 video 元素、中间 paused=false/Muted=true/进度推进、滑回顶部元素移除），并遵守 prefers-reduced-motion 与 navigator.connection.saveData。lint 0，测试 14 文件 95 用例，构建通过。 |
 | 2026-09-12 | **撤销**媒体同域转发（性能事故） | 上午为绕开「手机直连境外对象存储慢」而把媒体改走 `本站域名/media/*` 转发。上线后用户实测反馈：站内跳转极慢、点击无反馈、鼠标悬停预览与作品页视频都播不动。根因：媒体与页面被放到同一域名后，大文件下载占满该域名的连接，页面导航请求被挤在后面（原先媒体在另一个域名，两者互不影响）。回滚范围：`netlify.toml` 删除 `[[redirects]]`、`app/(site)/**` 与 `app/layout.tsx` 恢复原样、删除 `lib/media/url.ts`、`server/queries/public-content.ts`、`tests/media-url.test.ts` 与临时诊断页 `public/diag.html`。**数据侧启发**：本机对该媒体的直连实测 2.5–3.8 MB/s，而经 Netlify 转发只有 40 KB/s；Netlify 自己的静态文件在同一条网络下也只有 34 KB/s，说明该数字取决于本机到 Netlify 的路由，不能用来判断用户侧。未解决项：非公司网络下手机播放作品视频仍然不可用，需另择托管方案。测试 13 文件 87 用例，lint 0。 |
 | 2026-09-12 | 视频改站点自托管 + 手机端跳转反馈 | 承接上一条：非公司网络下手机播放作品视频仍不可用，而反向代理方案会造成跳转变慢。本次改法：把成品视频放进 `public/media/video/`（`qi-shi-yu-hei-long.mp4` 36.8MB、`xiao-xiao-ren.mp4` 7.5MB）随部署发布，由 CDN 直接提供（静态文件、支持分段、可缓存），新增 `lib/media/self-hosted.ts` 做文件名到站点路径的映射，接入 `Hero`、`ProjectCard`、`VideoBlock` 三处；`netlify.toml` 增加 `/media/video/*` 的缓存头。数据库与后台仍保存原始地址（上传登记与引用检查依赖字符串比对）。另新增 `RouteProgress`：手机端点击站内链接的瞬间显示顶部细进度条，路由变化即收起，4 秒超时兜底，`md:hidden` 只影响手机端。实测：首页与作品页视频地址已是 `/media/video/...`，`Range: bytes=0-1023` 返回 206 且带正确 Content-Range；手机端滑到中间自动播放（1878x1080 在播）；点击后 0.3 秒进度条出现（宽 98px 高 3px，顶部），5 秒后自动收起。lint 0，测试 13 文件 87 用例，构建通过。**遗留**：《小小人》那条是 H.265/HEVC，多数手机浏览器无法解码，需重新导出为 H.264。 |
-| 2026-09-29 | 前台体验优化 | ① 修复每次加载都报的水合警告：前台内联脚本在水合前给 `<html>` 加 `data-reveal-ready`，`app/layout.tsx` 的 `<html>` 加 `suppressHydrationWarning`（只作用于自身属性）；② `SiteHeader` 改客户端组件：当前页 `aria-current` + 品牌色下划线，手机端链接点击区由 30×17 扩到 54×49；③ 新增 `lib/site/contact.ts`：邮箱无 url 时生成 `mailto:`，站外链接才新窗口打开；④ 新增 `CopyValue`：微信号一键复制；页脚无链接的渠道同时显示值。新增 `tests/contact.test.ts`。测试 14 文件 95 用例，lint/tsc 0 错误。 |
