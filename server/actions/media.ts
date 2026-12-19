@@ -5,6 +5,7 @@ import {
   extensionFor,
   kindForMime,
   maxBytesFor,
+  MAX_VIDEO_MB,
   MEDIA_BUCKET,
   sanitizeFileName,
 } from '@/lib/media/constants'
@@ -74,8 +75,11 @@ export async function createUploadTicket(
   }
 
   const limit = maxBytesFor(kind)
-  if (input.sizeBytes <= 0 || input.sizeBytes > limit) {
-    const limitMb = Math.round(limit / 1024 / 1024)
+  if (!Number.isSafeInteger(input.sizeBytes) || input.sizeBytes <= 0) {
+    return { ok: false, error: '文件大小无效，请检查文件是否已下载完整' }
+  }
+  if (input.sizeBytes > limit) {
+    const limitMb = kind === 'video' ? MAX_VIDEO_MB : Math.round(limit / 1024 / 1024)
     return { ok: false, error: `文件体积超出上限（${limitMb}MB）` }
   }
 

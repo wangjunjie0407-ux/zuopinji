@@ -30,12 +30,9 @@ export const DOCUMENT_MIME_TYPES = ['application/pdf'] as const
 export const MAX_IMAGE_BYTES = 20 * 1024 * 1024
 export const MAX_DOCUMENT_BYTES = 20 * 1024 * 1024
 
-/**
- * 视频不设业务上限（需求确认过），这里只是一个防滥用的安全天花板，
- * 可通过 site_settings.max_upload_mb 调整。
- * 签名直传本身没有大小限制——浏览器直接 PUT 到 Storage，不经过 Next.js。
- */
-export const DEFAULT_MAX_VIDEO_BYTES = 2048 * 1024 * 1024
+// 签名直传也受云存储的单文件限制。这里是站点的保守上传阈值，按十进制 MB 计算。
+export const MAX_VIDEO_MB = 50
+export const DEFAULT_MAX_VIDEO_BYTES = MAX_VIDEO_MB * 1_000_000
 
 export type MediaKind = 'image' | 'video' | 'pdf'
 

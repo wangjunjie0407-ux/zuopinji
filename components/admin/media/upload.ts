@@ -23,8 +23,16 @@ export function uploadWithProgress(
       }
     }
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) resolve()
-      else reject(new Error(`上传失败（HTTP ${xhr.status}）：${xhr.responseText.slice(0, 160)}`))
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve()
+        return
+      }
+      // Storage 可能把 413 包在 HTTP 400 的 JSON 错误内。
+      if (xhr.status === 413 || /EntityTooLarge|Payload too large|"statusCode"\s*:\s*"?413\b/i.test(xhr.responseText)) {
+        reject(new Error('云存储拒收了这个过大的文件。请降低码率或缩小文件后再上传。'))
+        return
+      }
+      reject(new Error(`上传失败（HTTP ${xhr.status}）：${xhr.responseText.slice(0, 160)}`))
     }
     xhr.onerror = () => reject(new Error('网络中断，上传失败'))
     xhr.onabort = () => reject(new Error('上传已取消'))

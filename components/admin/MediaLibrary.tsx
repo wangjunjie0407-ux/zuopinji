@@ -4,26 +4,17 @@ import Image from 'next/image'
 import { useRouter } from 'next/navigation'
 import { useRef, useState } from 'react'
 import { formatBytes } from '@/lib/format'
+import { MAX_VIDEO_MB } from '@/lib/media/constants'
 import type { MediaItem } from '@/lib/media/types'
 import { deleteMedia } from '@/server/actions/media'
-import { uploadMediaFile } from './media/upload-one'
-
-type QueueStatus = 'preparing' | 'uploading' | 'registering' | 'done' | 'error'
+import { uploadMediaFile, type UploadPhase } from './media/upload-one'
 
 type QueueEntry = {
   id: string
   name: string
   percent: number
-  status: QueueStatus
+  status: UploadPhase | '准备中' | '完成' | '失败'
   error?: string
-}
-
-const STATUS_LABEL: Record<QueueStatus, string> = {
-  preparing: '读取中',
-  uploading: '上传中',
-  registering: '登记中',
-  done: '完成',
-  error: '失败',
 }
 
 function formatDuration(ms: number | null): string | null {
@@ -49,19 +40,15 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
     const id = crypto.randomUUID()
     setQueue((current) => [
       ...current,
-      { id, name: file.name, percent: 0, status: 'preparing' },
+      { id, name: file.name, percent: 0, status: '准备中' },
     ])
 
     try {
       await uploadMediaFile(file, {
         folder: 'library',
-        onProgress: (percent, phase) =>
-          patchEntry(id, {
-            percent,
-            status: phase === '上传中' ? 'uploading' : 'registering',
-          }),
+        onProgress: (percent, phase) => patchEntry(id, { percent, status: phase }),
       })
-      patchEntry(id, { status: 'done', percent: 100 })
+      patchEntry(id, { status: '完成', percent: 100 })
       router.refresh()
       setTimeout(
         () => setQueue((current) => current.filter((entry) => entry.id !== id)),
@@ -69,7 +56,7 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
       )
     } catch (error) {
       patchEntry(id, {
-        status: 'error',
+        status: '失败',
         error: error instanceof Error ? error.message : '上传失败',
       })
     }
@@ -136,6 +123,9 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
         <p className="mt-3 text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
           图片 / 视频 · 可多选
         </p>
+        <p className="mt-3 text-meta text-muted-foreground">
+          超过 {MAX_VIDEO_MB} MB 的视频会先在本机压缩为播放版，原片保持不变。
+        </p>
         <button
           type="button"
           onClick={() => inputRef.current?.click()}
@@ -174,16 +164,16 @@ export function MediaLibrary({ items }: { items: MediaItem[] }) {
                 <span
                   className={
                     'shrink-0 text-meta font-mono uppercase tracking-[0.2em] ' +
-                    (entry.status === 'error'
+                    (entry.status === '失败'
                       ? 'text-destructive'
                       : 'text-muted-foreground')
                   }
                 >
-                  {STATUS_LABEL[entry.status]}
-                  {entry.status === 'uploading' ? ` ${entry.percent}%` : ''}
+                  {entry.status}
+                  {entry.status === '上传中' || entry.status === '本机压缩中' ? ` ${entry.percent}%` : ''}
                 </span>
               </div>
-              {entry.status === 'error' ? (
+              {entry.status === '失败' ? (
                 <p className="mt-2 text-meta text-destructive">{entry.error}</p>
               ) : (
                 <div className="mt-3 h-px w-full bg-line">

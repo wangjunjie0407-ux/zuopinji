@@ -18,9 +18,13 @@ export const dynamic = 'force-dynamic'
 
 const getProject = cache(getPublicProjectBySlug)
 
-// 正片优先于封面预览视频。把这个模块移入播放器，其他模块仍按编辑顺序展示。
+// 只将明确标注集号的两部正片合并选集，访谈、花絮等视频仍在原位置展示。
 function getShowcase(project: PublicProjectDetail) {
-  const film = project.blocks.find((block) => block.type === 'video')
+  const [film, second] = project.blocks.filter((block) => block.type === 'video')
+  const episodeLabel = /^第 \d+ 集$/
+  const episodic = episodeLabel.test(film?.data.caption ?? '')
+  const nextEpisode = episodic && episodeLabel.test(second?.data.caption ?? '')
+    && film.data.caption !== second.data.caption ? second : undefined
   const video =
     film?.data ?? (project.coverVideoUrl ? { url: project.coverVideoUrl, loop: false } : undefined)
   const frames = project.stills ?? []
@@ -47,9 +51,10 @@ function getShowcase(project: PublicProjectDetail) {
   }
 
   return {
-    video,
+    videos: nextEpisode ? [film.data, nextEpisode.data] : video ? [video] : [],
+    episodic,
     stills: [...stills],
-    blocks: project.blocks.filter((block) => block !== film),
+    blocks: project.blocks.filter((block) => block !== film && block !== nextEpisode),
   }
 }
 
@@ -86,7 +91,7 @@ export default async function ProjectDetailPage({
   const series = groups[index] ?? []
   const previous = groups[index - 1]?.[0]
   const next = index >= 0 ? groups[index + 1]?.[0] : null
-  const { video, stills, blocks } = getShowcase(project)
+  const { videos, episodic, stills, blocks } = getShowcase(project)
 
   const meta = [
     project.categoryName,
@@ -108,7 +113,7 @@ export default async function ProjectDetailPage({
         {meta.length > 0 && <p>{meta.join(' · ')}</p>}
       </header>
 
-      <ProjectMedia key={project.id} title={project.title} video={video} stills={stills}>
+      <ProjectMedia key={project.id} title={project.title} videos={videos} episodic={episodic} stills={stills}>
         <div className={styles.info}>
           {series.length > 1 && (
             <nav className={styles.series} aria-label="同名作品">

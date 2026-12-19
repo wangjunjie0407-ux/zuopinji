@@ -36,6 +36,23 @@
 .heading p { font-size: 19px; line-height: 1.85; }
 .heading h1 + p { margin-top: 10px; }
 
+.episodes {
+  display: flex;
+  gap: 26px;
+  margin: -16px 0 20px;
+}
+.episodes button {
+  min-height: 44px;
+  font-size: 17px;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted-foreground);
+}
+.episodes button:hover { color: var(--brand); }
+.episodes button[aria-pressed="true"] {
+  color: var(--ink);
+  box-shadow: inset 0 -2px;
+}
+
 .preview, .watching {
   width: 100%;
   position: relative;
@@ -43,6 +60,7 @@
 }
 .preview { aspect-ratio: 2.23; background: var(--surface); }
 .watching { aspect-ratio: 16 / 9; max-height: 80svh; background: black; }
+.watching[data-portrait="true"] { aspect-ratio: 9 / 16; }
 .preview video, .watching video { width: 100%; height: 100%; }
 .preview video { object-fit: cover; }
 .watching video { object-fit: contain; }
@@ -126,6 +144,8 @@
   .back { padding: 16px 0 20px; font-size: 15px; }
   .heading { margin-bottom: 20px; display: block; }
   .heading h1 { font-size: 34px; }
+  .episodes { margin: -10px 0 14px; }
+  .episodes button { font-size: 16px; }
   .heading p { font-size: 16px; margin-top: 7px; }
   .preview { aspect-ratio: 1.5; }
   .play { width: 56px; }

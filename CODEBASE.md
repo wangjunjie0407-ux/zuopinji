@@ -40,7 +40,7 @@ ZUOPINJI/
 │  │  ├─ portfolio.css       仅公开页面的浅色主题、通用页宽、导航与首页页脚
 │  │  ├─ page.tsx            首页：作品轮播、精选卡片及附加区块的页脚入口
 │  │  ├─ work/page.tsx       作品分组与分类筛选
-│  │  ├─ work/[slug]/        page.tsx 作品详情与组间导航，ProjectMedia.tsx 视频和剧照切换
+│  │  ├─ work/[slug]/        page.tsx 作品详情与组间导航，ProjectMedia.tsx 分集播放和剧照切换
 │  │  ├─ about/              个人介绍、公开创作步骤 #workflow 及技能 #skills
 │  │  ├─ resume/             ResumeViewer.tsx 读当前启用版本的预览图，支持翻页、缩放和全屏
 │  │  ├─ contact/            公开联系方式与二维码，CopyContact.tsx 提供复制和手动选择
@@ -62,7 +62,8 @@ ZUOPINJI/
 ├─ components/
 │  ├─ blocks/                前台模块渲染：TextBlocks / MediaBlocks / DesignBlocks / ProcessBlocks / registry.tsx
 │  ├─ site/                 SiteHeader / Hero / CrossfadeImage / SiteSections / ProjectCard / SiteFooter / SkipLink / MediaGuard / RouteProgress
-│  ├─ admin/                AdminNav / PageHeader / ModulePlaceholder / MediaLibrary + media/upload / MediaPicker / ProjectList / ProjectEditor
+│  ├─ admin/                AdminNav / PageHeader / ModulePlaceholder / MediaLibrary / MediaPicker / ProjectList / ProjectEditor
+│  │  └─ media/             upload-one.ts 统一上传入口，compress-video.ts 按需压缩，upload.ts 直传与元数据
 │  │  └─ blocks/BlockDataForm.tsx  按 FieldSpec 渲染任意模块的编辑界面（通用渲染器）
 │  └─ ui/                   shadcn/ui 生成物（button.tsx），仅后台使用
 ├─ lib/
@@ -125,7 +126,7 @@ ZUOPINJI/
 | 数据库迁移 | `supabase/migrations/*` + `supabase/seed.sql` | 建表、索引、触发器、RLS、种子内容 | 实现（Phase 1） |
 | Block 系统 | `lib/blocks/*` | 模块类型定义、校验、注册表（渲染组件在 Phase 6 接入） | 实现（Phase 1） |
 | 实体校验 | `lib/schemas/*` | 作品写入校验三档；其余实体随对应后台表单补齐 | 部分实现 |
-| 上传 | `server/actions/media.ts` + `components/admin/MediaLibrary.tsx` | 签名直传三步流程：签发票据 → 浏览器 PUT → 登记素材；含引用检查删除 | 实现（Phase 3） |
+| 上传 | `server/actions/media.ts` + `components/admin/media/upload-one.ts` | 素材库、素材选择器共用 uploadMediaFile；超过站点 50 MB 阈值的视频先在浏览器调用 compressVideo 制作播放版，再签名直传并登记 | 实现（Phase 3） |
 
 | 后台界面 | `app/admin/*` + `components/admin/*` | 登录、外壳、Dashboard 占位、修改密码已实现；其余八个模块待建 | 部分实现 |
 
@@ -156,7 +157,7 @@ ZUOPINJI/
 | `ProjectCard` | `components/site/ProjectCard.tsx`、`Works.module.css` | 首页和作品页共用的卡片，鼠标悬停后按需预览视频 |
 | `groupProjects()` | `lib/site/project-groups.ts` | 以去除首尾空格的标题归组，保留组内链接、排序及各自 slug |
 | `getProjectStills()` | `lib/site/project-stills.ts` | 仅当视频、封面图及封面帧与原素材匹配时选用横版剧照 |
-| `ProjectMedia` | `app/(site)/work/[slug]/ProjectMedia.tsx` | 首个可见正片优先，回退到封面视频，其他内容交由 BlockRenderer |
+| `ProjectMedia` | `app/(site)/work/[slug]/ProjectMedia.tsx` | getShowcase 取首个可见正片，回退到封面视频。前两个可见视频的 caption 均为“第 01 集”格式且集号不同时，共用一个播放器并按集切换封面，其他内容交由 BlockRenderer |
 | `ResumeViewer`、`CopyContact` | `app/(site)/resume/`、`app/(site)/contact/` | 逐页图片阅读器、联系方式复制 |
 | `BLOCK_TYPES` | `lib/blocks/schema.ts` | 14 种模块类型的字面量元组，数据库 CHECK 约束与之逐字一致 |
 | `BlockSchema` | `lib/blocks/schema.ts` | 发布态判别联合校验，要求内容完整 |

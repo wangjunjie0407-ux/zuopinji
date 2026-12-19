@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import { useEffect, useRef, useState } from 'react'
+import { MAX_VIDEO_MB } from '@/lib/media/constants'
 import type { MediaItem } from '@/lib/media/types'
 import { loadMediaLibrary } from '@/server/actions/media'
 import { uploadMediaFile } from './media/upload-one'
@@ -106,7 +107,7 @@ export function MediaPicker({
             <div>
               <p className="text-meta font-mono text-muted-foreground">
                 {progress.phase}
-                {progress.phase === '上传中' ? ` ${progress.percent}%` : ''}
+                {progress.phase === '上传中' || progress.phase === '本机压缩中' ? ` ${progress.percent}%` : ''}
               </p>
               <div className="mt-3 h-px w-full bg-line">
                 <div
@@ -127,6 +128,11 @@ export function MediaPicker({
               <span className="text-meta text-muted-foreground">
                 或者从下面的素材库里选一个
               </span>
+              {accept === 'video' && (
+                <p className="w-full text-meta text-muted-foreground">
+                  超过 {MAX_VIDEO_MB} MB 的视频会先在本机压缩为播放版，原片保持不变。
+                </p>
+              )}
               <input
                 ref={inputRef}
                 type="file"

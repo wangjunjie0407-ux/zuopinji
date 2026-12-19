@@ -26,6 +26,7 @@
     "cn": "^0.2.6",
     "jose": "^6.2.12",
     "lucide-react": "^1.44.0",
+    "mediabunny": "^1.66.8",
     "next": "16.3.4",
     "pdfjs-dist": "^6.3.289",
     "pinyin-pro": "^3.29.3",
