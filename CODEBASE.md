@@ -37,15 +37,17 @@ Phase 0 完成后，仓库已包含可运行的应用骨架。本节说明当前
 ZUOPINJI/
 ├─ app/
 │  ├─ (site)/                前台路由组：自己的 layout（页眉/页脚/媒体保护）
-│  │  ├─ page.tsx            首页：区块顺序与显隐从数据库读取
-│  │  ├─ work/page.tsx       作品列表 + 分类筛选
-│  │  ├─ work/[slug]/page.tsx 作品详情：模块渲染 + 上一个/下一个
-│  │  ├─ about|resume|contact/page.tsx
+│  │  ├─ portfolio.css       仅公开页面的浅色主题、通用页宽、导航与首页页脚
+│  │  ├─ page.tsx            首页：作品轮播、精选卡片及附加区块的页脚入口
+│  │  ├─ work/page.tsx       作品分组与分类筛选
+│  │  ├─ work/[slug]/        page.tsx 作品详情与组间导航，ProjectMedia.tsx 视频和剧照切换
+│  │  ├─ about/              个人介绍、公开创作步骤 #workflow 及技能 #skills
+│  │  ├─ resume/             ResumeViewer.tsx 读当前启用版本的预览图，支持翻页、缩放和全屏
+│  │  ├─ contact/            公开联系方式与二维码，CopyContact.tsx 提供复制和手动选择
 │  │  └─ not-found.tsx
 │  ├─ sitemap.ts / robots.ts
 │  ├─ globals.css            设计 token 唯一真源
 │  ├─ layout.tsx             前台根布局：lang="zh-CN"、字体类、metadata
-│  ├─ page.tsx               首页占位：Hero + SectionTitle
 │  ├─ admin/
 │  │  ├─ layout.tsx          后台根布局
 │  │  ├─ login/              登录页（page.tsx 服务端读参数，LoginForm.tsx 客户端表单，actions.ts 校验）
@@ -59,7 +61,7 @@ ZUOPINJI/
 ├─ public/media/video/        站点自托管的成品视频（随部署发布，由 CDN 直供）
 ├─ components/
 │  ├─ blocks/                前台模块渲染：TextBlocks / MediaBlocks / DesignBlocks / ProcessBlocks / registry.tsx
-│  ├─ site/                 Hero.tsx / SectionTitle.tsx
+│  ├─ site/                 SiteHeader / Hero / CrossfadeImage / SiteSections / ProjectCard / SiteFooter / SkipLink / MediaGuard / RouteProgress
 │  ├─ admin/                AdminNav / PageHeader / ModulePlaceholder / MediaLibrary + media/upload / MediaPicker / ProjectList / ProjectEditor
 │  │  └─ blocks/BlockDataForm.tsx  按 FieldSpec 渲染任意模块的编辑界面（通用渲染器）
 │  └─ ui/                   shadcn/ui 生成物（button.tsx），仅后台使用
@@ -75,7 +77,7 @@ ZUOPINJI/
 │  ├─ schemas/               common.ts / project.ts
 │  ├─ supabase/admin.ts      getAdminClient()（server-only）
 │  └─ media/                  constants.ts（MIME/体积限制）/ self-hosted.ts（成品视频 → 站点内路径映射）
-├─ lib/site/types.ts         站点设置、个人介绍、技能、联系、首页区块、工作流、简历版本类型
+├─ lib/site/                 types.ts 站点内容类型，project-groups.ts 同名归组，project-stills.ts 横版剧照映射
 ├─ server/
 │  ├─ queries/dashboard.ts   getDashboardStats()：概览页真实统计
 │  ├─ queries/media.ts       listMedia()：素材库列表
@@ -96,7 +98,7 @@ ZUOPINJI/
 ├─ vitest.config.mts         jsdom + 原生 tsconfigPaths + server-only 测试替身
 ├─ tsconfig.json / next.config.ts / postcss.config.mjs / eslint.config.mjs
 ├─ package.json              scripts: dev / build / start / lint / test / test:watch / check:env / check:db
-├─ public/                   示例 svg（Phase 6 清理）+ pdfjs/pdf.worker.min.mjs（pdf.js 的 worker，1.2MB 第三方产物，已在 eslint 中排除）
+├─ public/                   portfolio/ 分镜、湖景与 stills/ 作品预览图，pdfjs/pdf.worker.min.mjs 为简历解析 worker
 ├─ .env.example              环境变量样例（仅键，无真实值）
 ├─ netlify.toml             部署配置：Next.js Runtime 插件（缺它会被当静态目录发布，全站 404）
 ├─ DEPLOY.md                部署手册：站点信息、环境变量、密钥轮换、已知限制
@@ -114,7 +116,7 @@ ZUOPINJI/
 | 设计 token | `app/globals.css` | 颜色、字号、间距、动效时长、reduced-motion 降级 | 实现 |
 | 字体收敛点 | `lib/fonts.ts` | 自托管中文可变字体（标题衬线 / 正文无衬线）+ 系统兜底栈；以 CSS 变量注入 `<html>` | 实现 |
 | 数据访问 | `lib/supabase/admin.ts` | 唯一数据入口，`server-only`，禁止客户端引用 | 实现（骨架） |
-| 前台展示 | `components/site/*` | Hero、SectionTitle | 实现（占位） |
+| 前台展示 | `app/(site)/*`、`components/site/*` | 六个页面共用导航、媒体保护及浅色主题；工作流与技能移至关于页 | 已实现 |
 | 测试 | `tests/*` + `vitest.config.mts` | 单元测试与构建产物安全检查 | 实现 |
 | 认证 | `lib/auth/*` | argon2id 密码哈希、JWT 会话、登录冷却、`requireAdmin()` 守卫 | 实现（Phase 2） |
 | 守卫中间件 | `middleware.ts` | 拦截 `/admin/*`，未登录跳转登录页 | 实现（Phase 2） |
@@ -145,13 +147,17 @@ ZUOPINJI/
 | `ADMIN_NAV` / `getNavItem()` / `isNavItemActive()` | `lib/admin/nav.ts` | 九项后台导航的单一来源，侧边栏与页面标题共用 |
 | `getDashboardStats()` | `server/queries/dashboard.ts` | 概览页真实统计（作品/素材/站点内容/最近更新） |
 | `formatBytes()` | `lib/format.ts` | 字节数可读化 |
-| `ProjectCard` | `components/site/ProjectCard.tsx` | 作品卡片；预览视频按设备能力分两种触发：有悬停能力走鼠标悬停，无悬停能力（手机/平板）走视口自动静音播放（IntersectionObserver，threshold 0.6 + 负 rootMargin），并遵守 reduced-motion 与 save-data |
-| `toSelfHostedVideo()` | `lib/media/self-hosted.ts` | 把对象存储里的成品视频地址换成站点内路径（`/media/video/...`）。三处调用：Hero、ProjectCard、VideoBlock。数据库仍保存原始地址 |
-| `RouteProgress` | `components/site/RouteProgress.tsx` | 手机端跳转反馈：点击站内链接的瞬间显示顶部细进度条，路由变化即收起，4 秒超时兜底。`md:hidden`，电脑端不渲染 |
+| `toSelfHostedVideo()` | `lib/media/self-hosted.ts` | 把对象存储里的成品视频地址换成站点内路径（`/media/video/...`）。调用方：Hero、ProjectCard、ProjectMedia、VideoBlock。数据库仍保存原始地址 |
+| `RouteProgress` | `components/site/RouteProgress.tsx` | 手机端跳转反馈：点击站内链接的瞬间显示顶部细进度条，路由变化即收起，30 秒超时兜底。`md:hidden`，电脑端不渲染 |
 
 | `AdminNav` / `ModulePlaceholder` | `components/admin/*` | 后台导航与未开工模块占位 |
-| `Hero` | `components/site/Hero.tsx` | `Hero({ name, role, tagline })`，用 token 排版的大字号首屏 |
-| `SectionTitle` | `components/site/SectionTitle.tsx` | `SectionTitle({ index, title })`，区块标题 + 序号 |
+| `Hero`、`SelectedWorks` | `components/site/Hero.tsx`、`SiteSections.tsx` | 可键盘切换的轮播和精选卡片；独立主视觉与作品去重 |
+| `CrossfadeImage` | `components/site/CrossfadeImage.tsx` | 首页轮播与详情剧照共用，图片加载完毕后淡入，系统减少动态效果时直接切换 |
+| `ProjectCard` | `components/site/ProjectCard.tsx`、`Works.module.css` | 首页和作品页共用的卡片，鼠标悬停后按需预览视频 |
+| `groupProjects()` | `lib/site/project-groups.ts` | 以去除首尾空格的标题归组，保留组内链接、排序及各自 slug |
+| `getProjectStills()` | `lib/site/project-stills.ts` | 仅当视频、封面图及封面帧与原素材匹配时选用横版剧照 |
+| `ProjectMedia` | `app/(site)/work/[slug]/ProjectMedia.tsx` | 首个可见正片优先，回退到封面视频，其他内容交由 BlockRenderer |
+| `ResumeViewer`、`CopyContact` | `app/(site)/resume/`、`app/(site)/contact/` | 逐页图片阅读器、联系方式复制 |
 | `BLOCK_TYPES` | `lib/blocks/schema.ts` | 14 种模块类型的字面量元组，数据库 CHECK 约束与之逐字一致 |
 | `BlockSchema` | `lib/blocks/schema.ts` | 发布态判别联合校验，要求内容完整 |
 | `DraftBlockSchema` | `lib/blocks/schema.ts` | 草稿态校验，只校验结构，允许内容不完整 |
@@ -167,7 +173,10 @@ ZUOPINJI/
 
 ```
 浏览器 → app/(site)/** → server/queries/** → lib/supabase/admin.ts → Supabase
-浏览器 → 媒体直链 → 对象存储 CDN（不经本站域名）
+首页 → getHomepageData → listPublicProjects → 精选优先 → groupProjects → 最多 6 组
+作品列表和详情 → listPublicProjects → groupProjects → 分类筛选 / 组内直达 / 上一组和下一组
+首页附加区块 → SiteFooter → 关于、创作流程、技能与联系；不再使用滚动揭示脚本
+浏览器 → toSelfHostedVideo → 匹配的影片用站点 CDN，其余保留原媒体地址
 ```
 
 后台写入：
@@ -228,4 +237,4 @@ Server Action 调用 → requireAdmin()（不依赖 middleware，必须独立校
 | 2026-09-12 | 媒体改为同域转发（部署到 Netlify） | 站点上线 Netlify（`zuopinji04.netlify.app`），新增 `netlify.toml`（`@netlify/plugin-nextjs`，缺它会把 `.next` 当静态目录发布导致全站 404）与 `DEPLOY.md`。**本次根因**：手机端在非公司网络下两条作品视频都播不出来；服务端实测无问题（moov 前置、6 种 Range 形式全部 206、容器结构正常、封面仅 33KB），差异只在「手机到境外对象存储的通路」。新增 `lib/media/url.ts`（`toSiteMediaUrl` / `withSiteMediaUrls`）与 `server/queries/public-content.ts`（前台唯一出口），`app/(site)/**` 全部改为从 `public-content` 读取，后台仍用原始直链（改写会使上传登记与引用检查的字符串比对失效）；`app/layout.tsx` 增加 `metadataBase`。新增 `tests/media-url.test.ts`（8 用例，锁定私有桶与外部地址不得被改写）。测试 14 文件 95 用例，lint 0。 |
 | 2026-09-12 | 首页精选作品改版（视觉 + 手机端自动播放） | 用户反馈「同为精选作品，两个卡片尺寸差一倍」。根因是 `SiteSections.tsx` 里的 `index % 3 === 0 ? 'md:col-span-2'` —— 每第三个作品横跨两列，2 个精选时第一个占满整行、第二个只占一半。改为**单列全宽**（实测两个卡片均 1360×765，画幅 16:9 = 源片原始比例，不再裁画面）；`ProjectCard` 画幅由 16:10 改 16:9，标题排版改为「编号 + 标题（左）/ 分类·年份（右）」一行。同时新增手机端预览视频的视口自动播放：无悬停能力的设备滑到屏幕中间自动静音播放、滑出即卸载（实测顶部分钟无 video 元素、中间 paused=false/Muted=true/进度推进、滑回顶部元素移除），并遵守 prefers-reduced-motion 与 navigator.connection.saveData。lint 0，测试 14 文件 95 用例，构建通过。 |
 | 2026-09-12 | **撤销**媒体同域转发（性能事故） | 上午为绕开「手机直连境外对象存储慢」而把媒体改走 `本站域名/media/*` 转发。上线后用户实测反馈：站内跳转极慢、点击无反馈、鼠标悬停预览与作品页视频都播不动。根因：媒体与页面被放到同一域名后，大文件下载占满该域名的连接，页面导航请求被挤在后面（原先媒体在另一个域名，两者互不影响）。回滚范围：`netlify.toml` 删除 `[[redirects]]`、`app/(site)/**` 与 `app/layout.tsx` 恢复原样、删除 `lib/media/url.ts`、`server/queries/public-content.ts`、`tests/media-url.test.ts` 与临时诊断页 `public/diag.html`。**数据侧启发**：本机对该媒体的直连实测 2.5–3.8 MB/s，而经 Netlify 转发只有 40 KB/s；Netlify 自己的静态文件在同一条网络下也只有 34 KB/s，说明该数字取决于本机到 Netlify 的路由，不能用来判断用户侧。未解决项：非公司网络下手机播放作品视频仍然不可用，需另择托管方案。测试 13 文件 87 用例，lint 0。 |
-| 2026-09-12 | 视频改站点自托管 + 手机端跳转反馈 | 承接上一条：非公司网络下手机播放作品视频仍不可用，而反向代理方案会造成跳转变慢。本次改法：把成品视频放进 `public/media/video/`（`qi-shi-yu-hei-long.mp4` 36.8MB、`xiao-xiao-ren.mp4` 7.5MB）随部署发布，由 CDN 直接提供（静态文件、支持分段、可缓存），新增 `lib/media/self-hosted.ts` 做文件名到站点路径的映射，接入 `Hero`、`ProjectCard`、`VideoBlock` 三处；`netlify.toml` 增加 `/media/video/*` 的缓存头。数据库与后台仍保存原始地址（上传登记与引用检查依赖字符串比对）。另新增 `RouteProgress`：手机端点击站内链接的瞬间显示顶部细进度条，路由变化即收起，4 秒超时兜底，`md:hidden` 只影响手机端。实测：首页与作品页视频地址已是 `/media/video/...`，`Range: bytes=0-1023` 返回 206 且带正确 Content-Range；手机端滑到中间自动播放（1878x1080 在播）；点击后 0.3 秒进度条出现（宽 98px 高 3px，顶部），5 秒后自动收起。lint 0，测试 13 文件 87 用例，构建通过。**遗留**：《小小人》那条是 H.265/HEVC，多数手机浏览器无法解码，需重新导出为 H.264。 |
+| 2026-09-12 | 视频改站点自托管 + 手机端跳转反馈 | 承接上一条：非公司网络下手机播放作品视频仍不可用，而反向代理方案会造成跳转变慢。本次改法：把成品视频放进 `public/media/video/`（`qi-shi-yu-hei-long.mp4` 36.8MB、`xiao-xiao-ren.mp4` 7.5MB）随部署发布，由 CDN 直接提供（静态文件、支持分段、可缓存），新增 `lib/media/self-hosted.ts` 做文件名到站点路径的映射，接入 `Hero`、`ProjectCard`、`VideoBlock` 三处；`netlify.toml` 增加 `/media/video/*` 的缓存头。数据库与后台仍保存原始地址（上传登记与引用检查依赖字符串比对）。另新增 `RouteProgress`：手机端点击站内链接的瞬间显示顶部细进度条，路由变化即收起，30 秒超时兜底，`md:hidden` 只影响手机端。实测：首页与作品页视频地址已是 `/media/video/...`，`Range: bytes=0-1023` 返回 206 且带正确 Content-Range；手机端滑到中间自动播放（1878x1080 在播）；点击后 0.3 秒进度条出现（宽 98px 高 3px，顶部），5 秒后自动收起。lint 0，测试 13 文件 87 用例，构建通过。**遗留**：《小小人》那条是 H.265/HEVC，多数手机浏览器无法解码，需重新导出为 H.264。 |

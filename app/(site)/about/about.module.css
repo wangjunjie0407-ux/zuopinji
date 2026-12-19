@@ -1,0 +1,128 @@
+.profile {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  align-items: center;
+  gap: 5%;
+  padding-top: clamp(35px, 3.65vw, 56px);
+  overflow-wrap: anywhere;
+}
+
+.caption {
+  font-size: 17px;
+  color: var(--muted-foreground);
+  letter-spacing: 0.04em;
+  margin-bottom: 24px;
+}
+
+.profile h1 {
+  font: 720 clamp(40px, 4vw, 61px) / 1.35 var(--font-display);
+  letter-spacing: 0.025em;
+  max-width: 9em;
+  text-wrap: balance;
+}
+
+.intro {
+  max-width: 28em;
+  margin-top: 28px;
+  font-size: clamp(17px, 1.43vw, 20px);
+  line-height: 1.9;
+  white-space: pre-line;
+  text-wrap: pretty;
+}
+
+.links {
+  margin-top: clamp(25px, 3vw, 40px);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 18px 34px;
+}
+
+.links a {
+  display: flex;
+  align-items: center;
+  gap: 0.56em;
+  padding-bottom: 5px;
+  border-bottom: 1px solid;
+  font-weight: 450;
+}
+
+.links a:hover {
+  color: var(--muted-foreground);
+}
+
+.photo {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1.395;
+  background: var(--surface);
+}
+
+.photo img {
+  object-fit: cover;
+}
+
+.section {
+  margin-top: clamp(48px, 5.4vw, 78px);
+  scroll-margin-top: 32px;
+  overflow-wrap: anywhere;
+}
+
+.section h2 {
+  font: 690 31px / 1.4 var(--font-display);
+  letter-spacing: 0.022em;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 36px 40px;
+  border-top: 1px solid var(--line);
+  margin-top: 34px;
+  padding-top: 30px;
+}
+
+.grid h3,
+.grid dt {
+  font: 650 24px / 1.48 var(--font-display);
+  display: flex;
+  align-items: baseline;
+  gap: 18px;
+}
+
+.grid h3 span {
+  font: italic 22px Georgia, serif;
+  color: var(--muted-foreground);
+}
+
+.grid p,
+.grid dd {
+  margin-top: 16px;
+  color: var(--muted-foreground);
+  font-size: 17px;
+  line-height: 1.88;
+  text-wrap: balance;
+}
+
+@media (max-width: 1080px) {
+  .photo { aspect-ratio: 1.15; }
+  .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 750px) {
+  .profile { grid-template-columns: minmax(0, 1fr); gap: 30px; padding-top: 20px; }
+  .caption { margin-bottom: 16px; font-size: 15px; }
+  .profile h1 { font-size: 34px; }
+  .intro { max-width: none; margin-top: 18px; font-size: 16px; }
+  .links { font-size: 15px; }
+  .photo { aspect-ratio: 1.51; }
+  .section { margin-top: 38px; }
+  .section h2 { font-size: 25px; }
+  .grid { gap: 24px 16px; margin-top: 22px; padding-top: 25px; }
+  .grid h3, .grid dt { font-size: 18px; gap: 9px; }
+  .grid h3 span { font-size: 17px; }
+  .grid p, .grid dd { margin-top: 6px; font-size: 15px; line-height: 1.65; }
+}
+
+@media (max-width: 350px) {
+  .grid { grid-template-columns: minmax(0, 1fr); }
+}

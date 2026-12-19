@@ -1,15 +1,11 @@
 import 'server-only'
 
 import { BlockSchema, type Block } from '@/lib/blocks/schema'
-import type {
-  AboutProfile,
-  ContactChannel,
-  SiteSettings,
-  Skill,
-  WorkflowStep,
-} from '@/lib/site/types'
+import { groupProjects } from '@/lib/site/project-groups'
+import { getProjectStills } from '@/lib/site/project-stills'
+import type { SiteSettings } from '@/lib/site/types'
 import { getAdminClient } from '@/lib/supabase/admin'
-import { getAboutProfile, getSiteSettings } from '@/server/queries/site'
+import { getSiteSettings, listHomepageSections } from '@/server/queries/site'
 
 /**
  * 前台读取层。
@@ -32,7 +28,9 @@ export type PublicProjectCard = {
   coverImageUrl: string | null
   coverVideoUrl: string | null
   posterUrl: string | null
+  stills?: string[]
   summary: string | null
+  featured: boolean
   role: string[]
   tools: string[]
 }
@@ -52,10 +50,6 @@ export type HomepageData = {
   settings: SiteSettings
   sections: HomepageSectionView[]
   featured: PublicProjectCard[]
-  workflowSteps: WorkflowStep[]
-  skills: Skill[]
-  about: AboutProfile
-  contact: ContactChannel[]
 }
 
 type ProjectRow = {
@@ -79,6 +73,7 @@ const PROJECT_COLUMNS =
   'id, slug, title, subtitle, year, category_id, cover_image_url, cover_video_url, poster_url, summary, role, tools, featured, sort_order'
 
 function toCard(row: ProjectRow, categoryName: string | null): PublicProjectCard {
+  const stills = getProjectStills(row.cover_video_url, row.cover_image_url, row.poster_url)
   return {
     id: row.id,
     slug: row.slug,
@@ -86,10 +81,12 @@ function toCard(row: ProjectRow, categoryName: string | null): PublicProjectCard
     subtitle: row.subtitle,
     year: row.year,
     categoryName,
-    coverImageUrl: row.cover_image_url,
+    coverImageUrl: stills[0] ?? row.cover_image_url,
+    stills,
     coverVideoUrl: row.cover_video_url,
     posterUrl: row.poster_url,
     summary: row.summary,
+    featured: row.featured,
     role: row.role ?? [],
     tools: row.tools ?? [],
   }
@@ -132,113 +129,35 @@ function parseVisibleBlocks(
 }
 
 export async function getHomepageData(): Promise<HomepageData> {
-  const supabase = getAdminClient()
-
-  const [
-    settings,
-    about,
-    sectionsResult,
-    workflowResult,
-    skillsResult,
-    projectsResult,
-    contactResult,
-    categories,
-  ] = await Promise.all([
+  const [settings, sections, projects] = await Promise.all([
     getSiteSettings(),
-    getAboutProfile(),
-    supabase
-      .from('homepage_sections')
-      .select('key, title, subtitle, visible, sort_order')
-      .eq('visible', true)
-      .order('sort_order', { ascending: true }),
-    supabase
-      .from('workflow_steps')
-      .select('id, title, description, media_url, sort_order, published')
-      .eq('published', true)
-      .order('sort_order', { ascending: true }),
-    supabase
-      .from('skills')
-      .select('id, kind, group_name, name, note, level, sort_order, published')
-      .eq('published', true)
-      .order('sort_order', { ascending: true }),
-    supabase
-      .from('projects')
-      .select(PROJECT_COLUMNS)
-      .eq('published', true)
-      .order('sort_order', { ascending: true }),
-    supabase
-      .from('contact_channels')
-      .select('*')
-      .eq('published', true)
-      .order('sort_order', { ascending: true }),
-    categoryNames(),
+    listHomepageSections(),
+    listPublicProjects(),
   ])
-
-  if (sectionsResult.error) throw new Error('读取首页区块失败：' + sectionsResult.error.message)
-  if (workflowResult.error) throw new Error('读取工作流失败：' + workflowResult.error.message)
-  if (skillsResult.error) throw new Error('读取技能失败：' + skillsResult.error.message)
-  if (projectsResult.error) throw new Error('读取作品失败：' + projectsResult.error.message)
-  if (contactResult.error) throw new Error('读取联系方式失败：' + contactResult.error.message)
-
-  const projects = (projectsResult.data ?? []) as ProjectRow[]
-  const asCard = (row: ProjectRow) =>
-    toCard(row, row.category_id ? categories.get(row.category_id) ?? null : null)
-
-  // 首页只放精选作品；一件都没设时退回前 6 件已发布作品，避免首页开天窗。
-  const featuredRows = projects.filter((row) => row.featured)
-  const featured = (featuredRows.length > 0 ? featuredRows : projects).slice(0, 6)
+  const picks = projects.filter((p) => p.featured)
 
   return {
     settings,
-    sections: (sectionsResult.data ?? []).map((row) => ({
-      key: row.key,
-      title: row.title,
-      subtitle: row.subtitle,
-    })),
-    featured: featured.map(asCard),
-    workflowSteps: (workflowResult.data ?? []).map((row) => ({
-      id: row.id,
-      title: row.title,
-      description: row.description,
-      mediaUrl: row.media_url,
-      sortOrder: row.sort_order,
-      published: row.published,
-    })),
-    skills: (skillsResult.data ?? []).map((row) => ({
-      id: row.id,
-      kind: row.kind as Skill['kind'],
-      groupName: row.group_name,
-      name: row.name,
-      note: row.note,
-      level: row.level,
-      sortOrder: row.sort_order,
-      published: row.published,
-    })),
-    about,
-    contact: (contactResult.data ?? []).map((row) => ({
-      id: row.id,
-      type: row.type as ContactChannel['type'],
-      label: row.label,
-      value: row.value,
-      url: row.url,
-      qrMediaUrl: row.qr_media_url,
-      sortOrder: row.sort_order,
-      published: row.published,
-    })),
+    sections: sections.filter((s) => s.visible).map(({ key, title, subtitle }) =>
+      ({ key, title, subtitle }),
+    ),
+    // 先合并同名作品再限制数量，避免一个系列占满首屏。
+    featured: groupProjects(picks.length ? picks : projects)
+      .slice(0, 6)
+      .map(([first]) => first),
   }
 }
 
 export async function listPublicProjects(): Promise<PublicProjectCard[]> {
   const supabase = getAdminClient()
-  const { data, error } = await supabase
-    .from('projects')
-    .select(PROJECT_COLUMNS)
-    .eq('published', true)
-    .order('sort_order', { ascending: true })
-  if (error) throw new Error('读取作品失败：' + error.message)
+  const [result, categories] = await Promise.all([
+    supabase.from('projects').select(PROJECT_COLUMNS)
+      .eq('published', true).order('sort_order', { ascending: true }),
+    categoryNames(),
+  ])
+  if (result.error) throw new Error('读取作品失败：' + result.error.message)
 
-  const categories = await categoryNames()
-  return ((data ?? []) as ProjectRow[]).map((row) =>
+  return ((result.data ?? []) as ProjectRow[]).map((row) =>
     toCard(row, row.category_id ? categories.get(row.category_id) ?? null : null),
   )
 }
@@ -273,19 +192,5 @@ export async function getPublicProjectBySlug(
     ...toCard(asRow, data.category_id ? categories.get(data.category_id) ?? null : null),
     client: data.client,
     blocks: parseVisibleBlocks(blockRows ?? []),
-  }
-}
-
-/** 上一个 / 下一个作品，用于详情页底部的继续浏览 */
-export async function getProjectNeighbours(slug: string): Promise<{
-  previous: PublicProjectCard | null
-  next: PublicProjectCard | null
-}> {
-  const projects = await listPublicProjects()
-  const index = projects.findIndex((project) => project.slug === slug)
-  if (index < 0) return { previous: null, next: null }
-  return {
-    previous: index > 0 ? projects[index - 1] : null,
-    next: index < projects.length - 1 ? projects[index + 1] : null,
   }
 }

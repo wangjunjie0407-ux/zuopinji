@@ -1,12 +1,57 @@
+import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
 import { BlockRenderer } from '@/components/blocks/registry'
-import { getProjectNeighbours, getPublicProjectBySlug } from '@/server/queries/public'
+import { groupProjects } from '@/lib/site/project-groups'
+import {
+  getPublicProjectBySlug,
+  listPublicProjects,
+  type PublicProjectDetail,
+} from '@/server/queries/public'
 import { getSiteSettings } from '@/server/queries/site'
+import { ProjectMedia } from './ProjectMedia'
+import styles from './detail.module.css'
 
 export const dynamic = 'force-dynamic'
+
+const getProject = cache(getPublicProjectBySlug)
+
+// 正片优先于封面预览视频。把这个模块移入播放器，其他模块仍按编辑顺序展示。
+function getShowcase(project: PublicProjectDetail) {
+  const film = project.blocks.find((block) => block.type === 'video')
+  const video =
+    film?.data ?? (project.coverVideoUrl ? { url: project.coverVideoUrl, loop: false } : undefined)
+  const frames = project.stills ?? []
+  const original = film?.data.poster ?? project.posterUrl
+  const sameFilm = video?.url === project.coverVideoUrl && original === project.posterUrl
+  const stills = new Set<string>()
+  const images = frames.length && sameFilm
+    ? [...frames.slice(1), frames[0]]
+    : [original, project.coverImageUrl, project.posterUrl]
+  for (const url of images) {
+    if (url) stills.add(url)
+  }
+  // 缩略图只做快速预览，图集的完整内容和说明仍由原模块呈现。
+  const maxStills = 3
+  for (const block of project.blocks) {
+    if (stills.size >= maxStills) break
+    if (block.type === 'image') stills.add(block.data.url)
+    if (block.type === 'gallery') {
+      for (const item of block.data.items) {
+        stills.add(item.url)
+        if (stills.size >= maxStills) break
+      }
+    }
+  }
+
+  return {
+    video,
+    stills: [...stills],
+    blocks: project.blocks.filter((block) => block !== film),
+  }
+}
 
 export async function generateMetadata({
   params,
@@ -15,7 +60,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params
   const [project, settings] = await Promise.all([
-    getPublicProjectBySlug(slug),
+    getProject(slug),
     getSiteSettings(),
   ])
   if (!project) return { title: `未找到 · ${settings.siteTitle}` }
@@ -33,111 +78,90 @@ export default async function ProjectDetailPage({
   params: Promise<{ slug: string }>
 }) {
   const { slug } = await params
-  const project = await getPublicProjectBySlug(slug)
+  const [project, projects] = await Promise.all([getProject(slug), listPublicProjects()])
   if (!project) notFound()
 
-  const { previous, next } = await getProjectNeighbours(slug)
+  const groups = groupProjects(projects)
+  const index = groups.findIndex((group) => group.some((item) => item.slug === slug))
+  const series = groups[index] ?? []
+  const previous = groups[index - 1]?.[0]
+  const next = index >= 0 ? groups[index + 1]?.[0] : null
+  const { video, stills, blocks } = getShowcase(project)
 
   const meta = [
     project.categoryName,
     project.year,
     project.client ? `客户：${project.client}` : null,
-  ].filter(Boolean) as string[]
+  ].filter(Boolean)
 
   return (
-    <article>
-      {/* 封面 */}
-      <div className="relative aspect-[16/9] w-full overflow-hidden bg-surface" data-reveal data-reveal-media>
-        {project.coverImageUrl ? (
-          <Image
-            src={project.coverImageUrl}
-            alt=""
-            fill
-            priority
-            sizes="100vw"
-            className="object-cover"
-            draggable={false}
-          />
-        ) : null}
-      </div>
-
-      <header className="mx-auto max-w-[1600px] px-6 pt-16 md:px-10 md:pt-24">
-        <h1 className="font-display text-[clamp(40px,6vw,110px)] leading-[1.02] tracking-[-0.02em] text-ink" data-reveal>
-          {project.title}
-        </h1>
-        {project.subtitle ? (
-          <p className="mt-6 max-w-[52ch] text-body leading-relaxed text-muted-foreground">
-            {project.subtitle}
-          </p>
-        ) : null}
-
-        {meta.length > 0 ? (
-          <p className="mt-8 text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-            {meta.join(' · ')}
-          </p>
-        ) : null}
-
-        <dl className="mt-14 grid gap-px border border-line bg-line sm:grid-cols-2" data-reveal>
-          {project.role.length > 0 ? (
-            <div className="bg-bg px-6 py-6">
-              <dt className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-                我的角色
-              </dt>
-              <dd className="mt-3 text-body text-ink">{project.role.join(' · ')}</dd>
-            </div>
-          ) : null}
-          {project.tools.length > 0 ? (
-            <div className="bg-bg px-6 py-6">
-              <dt className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-                使用工具
-              </dt>
-              <dd className="mt-3 text-body text-ink">{project.tools.join(' · ')}</dd>
-            </div>
-          ) : null}
-        </dl>
-
-        {project.summary ? (
-          <p data-reveal className="mt-12 max-w-[62ch] whitespace-pre-line text-body leading-[1.95] text-muted-foreground">
-            {project.summary}
-          </p>
-        ) : null}
+    <article className={styles.detail}>
+      <Link href="/work" className={styles.back}>
+        <ArrowLeft aria-hidden="true" size={19} strokeWidth={1.6} />
+        全部作品
+      </Link>
+      <header className={styles.heading}>
+        <div>
+          <h1>{project.title}</h1>
+          {project.subtitle && <p>{project.subtitle}</p>}
+        </div>
+        {meta.length > 0 && <p>{meta.join(' · ')}</p>}
       </header>
 
-      <div className="mx-auto max-w-[1600px] px-6 py-section-sm md:px-10">
-        <BlockRenderer blocks={project.blocks} />
-      </div>
+      <ProjectMedia key={project.id} title={project.title} video={video} stills={stills}>
+        <div className={styles.info}>
+          {series.length > 1 && (
+            <nav className={styles.series} aria-label="同名作品">
+              {series.map((item, i) => (
+                <Link
+                  key={item.id}
+                  href={`/work/${item.slug}`}
+                  aria-current={item.slug === slug ? 'page' : undefined}
+                >
+                  作品 {String(i + 1).padStart(2, '0')}
+                </Link>
+              ))}
+            </nav>
+          )}
+          {project.role.length > 0 && (
+            <dl>
+              <dt>我的角色</dt>
+              <dd>{project.role.join('、')}</dd>
+            </dl>
+          )}
+          {project.tools.length > 0 && (
+            <dl>
+              <dt>使用工具</dt>
+              <dd>{project.tools.join('、')}</dd>
+            </dl>
+          )}
+        </div>
+      </ProjectMedia>
 
-      {/* 继续浏览 */}
-      {previous || next ? (
-        <nav className="mx-auto max-w-[1600px] border-t border-line px-6 py-section-sm md:px-10">
-          <div className="grid gap-10 sm:grid-cols-2">
-            <div>
-              {previous ? (
-                <Link href={`/work/${previous.slug}`} className="group block">
-                  <span className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-                    ← 上一个
-                  </span>
-                  <span className="mt-3 block font-display text-[clamp(22px,2.2vw,32px)] text-ink transition-opacity duration-200 group-hover:opacity-70">
-                    {previous.title}
-                  </span>
-                </Link>
-              ) : null}
-            </div>
-            <div className="sm:text-right">
-              {next ? (
-                <Link href={`/work/${next.slug}`} className="group block">
-                  <span className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-                    下一个 →
-                  </span>
-                  <span className="mt-3 block font-display text-[clamp(22px,2.2vw,32px)] text-ink transition-opacity duration-200 group-hover:opacity-70">
-                    {next.title}
-                  </span>
-                </Link>
-              ) : null}
-            </div>
-          </div>
+      {project.summary && <p className={styles.summary}>{project.summary}</p>}
+      {blocks.length > 0 && (
+        <div className="my-12 md:my-20">
+          <BlockRenderer blocks={blocks} />
+        </div>
+      )}
+      {(previous || next) && (
+        <nav className={styles.neighbours} aria-label="继续浏览">
+          {previous && (
+            <Link href={`/work/${previous.slug}`}>
+              <ArrowLeft aria-hidden="true" size={21} strokeWidth={1.6} />
+              <span>上一个作品</span>
+              <b>{previous.title}</b>
+            </Link>
+          )}
+          {next && (
+            <Link href={`/work/${next.slug}`} className={styles.next}>
+              <span>下一个作品</span>
+              <b>{next.title}</b>
+              <ArrowRight aria-hidden="true" size={21} strokeWidth={1.6} />
+            </Link>
+          )}
         </nav>
-      ) : null}
+      )}
     </article>
   )
 }

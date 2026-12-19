@@ -1,90 +1,112 @@
-import Image from 'next/image'
-import Link from 'next/link'
-import { toSelfHostedVideo } from '@/lib/media/self-hosted'
+'use client'
 
-export function Hero({
-  name,
-  role,
-  tagline,
-  mediaUrl,
-  mediaType,
-  posterUrl,
-}: {
+import { ArrowLeft, ArrowRight, Play } from 'lucide-react'
+import Link from 'next/link'
+import { useState } from 'react'
+import { toSelfHostedVideo } from '@/lib/media/self-hosted'
+import type { PublicProjectCard } from '@/server/queries/public'
+import { CrossfadeImage } from './CrossfadeImage'
+import styles from './Hero.module.css'
+
+type Slide = Pick<PublicProjectCard, 'slug' | 'title' | 'coverImageUrl' | 'posterUrl' | 'coverVideoUrl'>
+
+type HeroProps = {
   name: string
   role: string
   tagline: string
   mediaUrl?: string | null
   mediaType?: 'image' | 'video' | null
   posterUrl?: string | null
-}) {
-  const hasMedia = Boolean(mediaUrl && mediaType)
+  projects?: Slide[]
+}
+
+function counter(n: number) {
+  return String(n).padStart(2, '0')
+}
+
+export function Hero({
+  name, role, tagline, mediaUrl, mediaType, posterUrl, projects = [],
+}: HeroProps) {
+  const [index, setIndex] = useState(0)
+  // 后台的独立主视觉不冒充某个作品的封面，放在轮播末尾。
+  const showIntro = mediaUrl && mediaType && !projects.some((project) =>
+    [project.coverVideoUrl, project.coverImageUrl, project.posterUrl].includes(mediaUrl),
+  )
+  const count = Math.max(1, projects.length + (showIntro ? 1 : 0))
+  const current = index % count
+  const project = projects[current]
+  const image = project
+    ? project.coverImageUrl || project.posterUrl
+    : mediaType === 'image' ? mediaUrl : null
+  const video = project
+    ? (!image && project.coverVideoUrl)
+    : mediaType === 'video' && mediaUrl
+  const shift = (delta: number) => setIndex((old) => (old + delta + count) % count)
 
   return (
-    <section className="relative flex min-h-[88svh] flex-col justify-end overflow-hidden px-6 pb-16 md:px-10 md:pb-24">
-      {hasMedia ? (
-        <div aria-hidden className="absolute inset-0">
-          {mediaType === 'video' ? (
-            <video
-              src={toSelfHostedVideo(mediaUrl) as string}
-              poster={posterUrl ?? undefined}
-              autoPlay
-              muted
-              loop
-              playsInline
-              controlsList="nodownload"
-              disablePictureInPicture
-              className="h-full w-full object-cover opacity-60"
-            />
-          ) : (
-            <Image
-              src={mediaUrl as string}
-              alt=""
-              fill
-              priority
-              sizes="100vw"
-              className="object-cover opacity-60"
-              draggable={false}
-            />
-          )}
-          {/* 底部压暗：保证文字压在画面上仍然清晰 */}
-          <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
-        </div>
-      ) : (
-        <div
-          aria-hidden
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(120% 70% at 50% -10%, rgba(242,240,234,0.07) 0%, rgba(11,11,11,0) 55%)',
-          }}
+    <section
+      className={styles.hero}
+      aria-label="作品轮播"
+      onKeyDown={(event) => {
+        if (event.target instanceof HTMLVideoElement) return
+        if (event.key === 'ArrowLeft') shift(-1)
+        if (event.key === 'ArrowRight') shift(1)
+      }}
+    >
+      {image ? (
+        <CrossfadeImage
+          src={image}
+          alt=""
+          fetchPriority="high"
+          sizes="(max-width: 1516px) 95vw, 1430px"
         />
-      )}
+      ) : video ? (
+        <video
+          key={video}
+          src={toSelfHostedVideo(video)}
+          poster={project ? undefined : posterUrl || undefined}
+          controls={!project}
+          playsInline
+          muted
+          preload="metadata"
+          controlsList="nodownload"
+          disablePictureInPicture
+          className="h-full w-full object-cover"
+        />
+      ) : null}
 
-      <div className="relative z-10 mx-auto w-full max-w-[1600px]">
-        <p className="hero-line text-meta font-mono uppercase tracking-[0.3em] text-brand" style={{ animationDelay: '0ms' }}>{role}</p>
-
-        <h1 className="hero-line mt-6 font-display text-hero leading-[0.95] tracking-[-0.02em] text-ink" style={{ animationDelay: '120ms' }}>
-          {name}
-        </h1>
-
-        <p className="hero-line mt-8 max-w-2xl text-body leading-relaxed text-muted-foreground" style={{ animationDelay: '260ms' }}>
-          {tagline}
-        </p>
-
-        <div className="hero-line mt-12 flex flex-wrap gap-4" style={{ animationDelay: '400ms' }}>
-          <Link
-            href="/work"
-            className="cursor-pointer bg-ink px-7 py-4 text-meta font-mono uppercase tracking-[0.26em] text-bg transition-colors duration-200 hover:bg-brand"
-          >
-            查看作品
-          </Link>
-          <Link
-            href="/about"
-            className="cursor-pointer border border-line px-7 py-4 text-meta font-mono uppercase tracking-[0.26em] text-muted-foreground transition-colors duration-200 hover:border-ink hover:text-ink"
-          >
-            关于我
-          </Link>
+      <div className={styles.overlay} data-controls={!!video && !project}>
+        <div aria-live="polite" aria-atomic="true" className={styles.caption}>
+          {project ? (
+            <>
+              <h1 className="sr-only">{name} · {role || '作品集'}</h1>
+              <Link href={`/work/${project.slug}`} className={styles.title}>
+                {project.coverVideoUrl && (
+                  <span className={styles.play}><Play aria-hidden fill="currentColor" strokeWidth={0} /></span>
+                )}
+                <span key={project.slug}>{project.title}</span>
+              </Link>
+            </>
+          ) : (
+            <div className={styles.intro}>
+              {role && <p>{role}</p>}
+              <h1 className="text-hero font-display">{name}</h1>
+              {tagline && <p>{tagline}</p>}
+              <Link href="/work">查看作品 →</Link>
+            </div>
+          )}
         </div>
+        {count > 1 && (
+          <div className={styles.controls}>
+            <span>{counter(current + 1)} / {counter(count)}</span>
+            <button type="button" aria-label="上一个画面" onClick={() => shift(-1)}>
+              <ArrowLeft aria-hidden size={28} strokeWidth={1.5} />
+            </button>
+            <button type="button" aria-label="下一个画面" onClick={() => shift(1)}>
+              <ArrowRight aria-hidden size={28} strokeWidth={1.5} />
+            </button>
+          </div>
+        )}
       </div>
     </section>
   )

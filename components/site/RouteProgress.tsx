@@ -28,7 +28,8 @@ export function RouteProgress() {
 
       const href = anchor.getAttribute('href')
       if (!href || !href.startsWith('/') || anchor.getAttribute('target') === '_blank') return
-      if (href.split('#')[0] === pathname) return
+      // 分类只改变查询参数，usePathname 不会更新。
+      if (href.split(/[?#]/)[0] === pathname) return
 
       setFrom(pathname)
     }

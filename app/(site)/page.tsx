@@ -1,80 +1,54 @@
 import type { Metadata } from 'next'
 import { Hero } from '@/components/site/Hero'
-import {
-  AboutPreview,
-  ContactSection,
-  SelectedWorks,
-  SkillsGrid,
-  Workflow,
-} from '@/components/site/SiteSections'
-import {
-  getHomepageData,
-  type HomepageData,
-  type HomepageSectionView,
-} from '@/server/queries/public'
+import { SiteFooter } from '@/components/site/SiteFooter'
+import { SelectedWorks } from '@/components/site/SiteSections'
+import { getHomepageData } from '@/server/queries/public'
+import { getSiteSettings } from '@/server/queries/site'
 
 export const dynamic = 'force-dynamic'
 
 export async function generateMetadata(): Promise<Metadata> {
-  const data = await getHomepageData()
+  const settings = await getSiteSettings()
   return {
-    title: data.settings.seoTitle ?? data.settings.siteTitle,
-    description: data.settings.seoDescription ?? data.settings.siteSubtitle ?? undefined,
-    openGraph: data.settings.ogImageUrl
-      ? { images: [data.settings.ogImageUrl] }
-      : undefined,
-  }
-}
-
-/** 区块顺序与显隐来自数据库（后台「首页」模块可调） */
-function renderSection(section: HomepageSectionView, data: HomepageData) {
-  switch (section.key) {
-    case 'hero':
-      return (
-        <Hero
-          name={data.settings.heroName || data.settings.siteTitle}
-          role={data.settings.heroRole ?? ''}
-          tagline={data.settings.heroTagline ?? ''}
-          mediaUrl={data.settings.heroMediaUrl}
-          mediaType={data.settings.heroMediaType}
-          posterUrl={data.settings.heroPosterUrl}
-        />
-      )
-    case 'selected_works':
-      return (
-        <SelectedWorks
-          projects={data.featured}
-          title={section.title}
-          subtitle={section.subtitle}
-        />
-      )
-    case 'workflow':
-      return (
-        <Workflow
-          steps={data.workflowSteps}
-          title={section.title}
-          subtitle={section.subtitle}
-        />
-      )
-    case 'about_preview':
-      return <AboutPreview about={data.about} />
-    case 'skills':
-      return <SkillsGrid skills={data.skills} title={section.title} />
-    case 'contact':
-      return <ContactSection channels={data.contact} />
-    default:
-      return null
+    title: settings.seoTitle ?? settings.siteTitle,
+    description: settings.seoDescription ?? settings.siteSubtitle ?? undefined,
+    openGraph: settings.ogImageUrl ? { images: [settings.ogImageUrl] } : undefined,
   }
 }
 
 export default async function HomePage() {
-  const data = await getHomepageData()
+  const { settings, sections, featured } = await getHomepageData()
+  const name = settings.heroName.trim() || settings.siteTitle
+  const hasHero = sections.some((s) => s.key === 'hero')
+  const heroFirst = sections.find((s) => ['hero', 'selected_works'].includes(s.key))?.key === 'hero'
+  const cards = heroFirst && featured.length > 1 ? featured.slice(1) : featured
 
   return (
     <>
-      {data.sections.map((section) => (
-        <div key={section.key}>{renderSection(section, data)}</div>
-      ))}
+      {!hasHero && <h1 className="sr-only">{name} · 作品集</h1>}
+      {sections.map(({ key, title, subtitle }) => {
+        if (key === 'hero') {
+          return (
+            <Hero
+              key={key}
+              name={name}
+              role={settings.heroRole ?? ''}
+              tagline={settings.heroTagline ?? ''}
+              mediaUrl={settings.heroMediaUrl}
+              mediaType={settings.heroMediaType}
+              posterUrl={settings.heroPosterUrl}
+              projects={featured.map(({ slug, title, coverImageUrl, posterUrl, coverVideoUrl }) =>
+                ({ slug, title, coverImageUrl, posterUrl, coverVideoUrl }),
+              )}
+            />
+          )
+        }
+        if (key === 'selected_works') {
+          return <SelectedWorks key={key} projects={cards} title={title} subtitle={subtitle} />
+        }
+        return null
+      })}
+      <SiteFooter sections={sections} />
     </>
   )
 }

@@ -1,7 +1,10 @@
+import { ArrowUpRight } from 'lucide-react'
 import type { Metadata } from 'next'
 import Image from 'next/image'
-import { ContactSection, SkillsGrid } from '@/components/site/SiteSections'
-import { getAboutProfile, getSiteSettings, listContactChannels, listSkills } from '@/server/queries/site'
+import Link from 'next/link'
+import type { Skill } from '@/lib/site/types'
+import { getAboutProfile, getSiteSettings, listSkills, listWorkflowSteps } from '@/server/queries/site'
+import styles from './about.module.css'
 
 export const dynamic = 'force-dynamic'
 
@@ -11,69 +14,79 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AboutPage() {
-  const [about, skills, channels] = await Promise.all([
+  const [about, skills, workflow] = await Promise.all([
     getAboutProfile(),
     listSkills(),
-    listContactChannels(),
+    listWorkflowSteps(),
   ])
-  const publishedSkills = skills.filter((skill) => skill.published)
-  const contact = channels.filter((channel) => channel.published)
+  const steps = workflow.filter((step) => step.published)
+  const groups = new Map<string, Skill[]>()
+  for (const skill of skills) {
+    if (!skill.published) continue
+    const key = skill.groupName || (skill.kind === 'tool' ? '工具' : '技能')
+    groups.set(key, [...(groups.get(key) ?? []), skill])
+  }
 
   return (
-    <div>
-      <div className="mx-auto max-w-[1600px] px-6 pt-20 md:px-10 md:pt-28">
-        <p className="text-meta font-mono uppercase tracking-[0.3em] text-brand">About</p>
-        <h1 className="mt-6 max-w-[20ch] font-display text-[clamp(38px,5.4vw,92px)] leading-[1.05] tracking-[-0.02em] text-ink">
-          {about.headline ?? '关于我'}
-        </h1>
-      </div>
-
-      <div className="mx-auto max-w-[1600px] px-6 py-section-sm md:px-10">
-        <div className="grid gap-14 md:grid-cols-[minmax(0,360px)_minmax(0,1fr)] md:gap-20">
-          <div>
-            {about.portraitUrl ? (
-              <div className="relative aspect-[4/5] w-full overflow-hidden bg-surface">
-                <Image
-                  src={about.portraitUrl}
-                  alt=""
-                  fill
-                  sizes="(max-width: 768px) 100vw, 360px"
-                  className="object-cover"
-                  draggable={false}
-                />
-              </div>
-            ) : null}
-
-            <dl className="mt-8 space-y-4">
-              {about.location ? (
-                <div>
-                  <dt className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-                    所在地
-                  </dt>
-                  <dd className="mt-2 text-body text-ink">{about.location}</dd>
-                </div>
-              ) : null}
-              {about.availability ? (
-                <div>
-                  <dt className="text-meta font-mono uppercase tracking-[0.24em] text-muted-foreground">
-                    当前状态
-                  </dt>
-                  <dd className="mt-2 text-body text-brand">{about.availability}</dd>
-                </div>
-              ) : null}
-            </dl>
-          </div>
-
-          <div className="max-w-[68ch]">
-            <p className="whitespace-pre-line text-body leading-[2.05] text-muted-foreground">
-              {about.introMd ?? '还没有填写个人介绍。'}
-            </p>
+    <>
+      <section className={styles.profile}>
+        <div>
+          <p className={styles.caption}>
+            {['关于我', about.location, about.availability].filter(Boolean).join(' · ')}
+          </p>
+          <h1>{about.headline || '从一段文字，到一组镜头。'}</h1>
+          {about.introMd && <p className={styles.intro}>{about.introMd}</p>}
+          <div className={styles.links}>
+            <Link href="/resume">
+              查看简历 <ArrowUpRight size={20} strokeWidth={1.6} aria-hidden />
+            </Link>
+            <Link href="/contact">
+              联系我 <ArrowUpRight size={20} strokeWidth={1.6} aria-hidden />
+            </Link>
           </div>
         </div>
-      </div>
+        <div className={styles.photo}>
+          <Image
+            src={about.portraitUrl || '/portfolio/storyboard.webp'}
+            alt=""
+            fill
+            sizes="(max-width: 750px) 90vw, (max-width: 1516px) 49vw, 740px"
+            draggable={false}
+            loading="eager"
+          />
+        </div>
+      </section>
 
-      {publishedSkills.length > 0 ? <SkillsGrid skills={publishedSkills} /> : null}
-      {contact.length > 0 ? <ContactSection channels={contact} /> : null}
-    </div>
+      {steps.length > 0 && (
+        <section className={styles.section} id="workflow">
+          <h2>创作流程</h2>
+          <ol className={styles.grid}>
+            {steps.map((step, index) => (
+              <li key={step.id}>
+                <h3>
+                  <span aria-hidden>{String(index + 1).padStart(2, '0')}</span>
+                  {step.title}
+                </h3>
+                {step.description && <p>{step.description}</p>}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {groups.size > 0 && (
+        <section className={styles.section} id="skills">
+          <h2>技能与工具</h2>
+          <dl className={styles.grid}>
+            {Array.from(groups, ([name, items]) => (
+              <div key={name}>
+                <dt>{name}</dt>
+                <dd>{items.map((item) => item.name).join('、')}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
+    </>
   )
 }

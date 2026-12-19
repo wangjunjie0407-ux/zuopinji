@@ -1,4 +1,8 @@
+'use client'
+
+import { ArrowUpRight } from 'lucide-react'
 import Link from 'next/link'
+import { usePathname } from 'next/navigation'
 
 const LINKS = [
   { href: '/work', label: '作品' },
@@ -7,29 +11,29 @@ const LINKS = [
   { href: '/contact', label: '联系' },
 ]
 
-export function SiteHeader({ siteTitle }: { siteTitle: string }) {
+export function SiteHeader({ name, role }: { name: string; role: string | null }) {
+  const path = usePathname()
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/85 backdrop-blur">
-      <div className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-5 md:px-10">
-        <Link
-          href="/"
-          className="font-display text-[19px] tracking-tight text-ink transition-opacity duration-200 hover:opacity-70"
-        >
-          {siteTitle}
-        </Link>
-
-        <nav aria-label="站点导航" className="flex gap-6 md:gap-9">
-          {LINKS.map((link) => (
+    <header className="portfolio-header">
+      <Link href="/" className="portfolio-brand">
+        <strong>{name}</strong>
+        {role && <span>{role}</span>}
+      </Link>
+      <nav aria-label="站点导航" className="portfolio-tabs">
+        {LINKS.map(({ href, label }) => {
+          const inSection = path.startsWith(href + '/') || (path === '/' && href === '/work')
+          return (
             <Link
-              key={link.href}
-              href={link.href}
-              className="text-meta font-mono uppercase tracking-[0.26em] text-muted-foreground transition-colors duration-200 hover:text-ink"
+              href={href}
+              key={href}
+              aria-current={path === href ? 'page' : inSection ? 'location' : undefined}
             >
-              {link.label}
+              {label}
+              {href === '/contact' && <ArrowUpRight aria-hidden size={18} strokeWidth={1.6} />}
             </Link>
-          ))}
-        </nav>
-      </div>
+          )
+        })}
+      </nav>
     </header>
   )
 }

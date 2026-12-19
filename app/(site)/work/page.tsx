@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import Link from 'next/link'
 import { ProjectCard } from '@/components/site/ProjectCard'
-import { revealDelay } from '@/lib/reveal'
+import styles from '@/components/site/Works.module.css'
+import { groupProjects } from '@/lib/site/project-groups'
 import { listPublicProjects } from '@/server/queries/public'
 import { getSiteSettings } from '@/server/queries/site'
 
@@ -17,62 +18,40 @@ export default async function WorkPage({
 }: {
   searchParams: Promise<{ category?: string }>
 }) {
-  const [projects, params] = await Promise.all([listPublicProjects(), searchParams])
-  const categories = [...new Set(projects.map((p) => p.categoryName).filter(Boolean))] as string[]
-  const active = params.category ?? null
-  const visible = active ? projects.filter((p) => p.categoryName === active) : projects
+  const [projects, { category }] = await Promise.all([listPublicProjects(), searchParams])
+  const categories = [...new Set(projects.flatMap((p) => p.categoryName ? [p.categoryName] : []))]
+  const active = category && categories.includes(category) ? category : ''
+  // 先按系列归组，避免同名作品中尚未分类的一集在筛选后丢失。
+  const groups = groupProjects(projects).filter((group) =>
+    !active || group.some((project) => project.categoryName === active),
+  )
 
   return (
-    <div className="mx-auto max-w-[1600px] px-6 py-section-sm md:px-10">
-      <p className="text-meta font-mono uppercase tracking-[0.3em] text-brand">Work</p>
-      <h1 className="mt-5 font-display text-section leading-[1.08] text-ink">作品</h1>
-
-      {categories.length > 1 ? (
-        <ul className="mt-12 flex flex-wrap gap-3">
-          <li>
-            <Link
-              href="/work"
-              className={
-                'block px-4 py-2 text-meta font-mono uppercase tracking-[0.22em] transition-colors duration-200 ' +
-                (active === null
-                  ? 'bg-ink text-bg'
-                  : 'border border-line text-muted-foreground hover:border-ink hover:text-ink')
-              }
-            >
-              全部
-            </Link>
-          </li>
-          {categories.map((category) => (
-            <li key={category}>
+    <>
+      <div className={styles.heading}>
+        <h1>全部作品</h1>
+        {categories.length > 1 && (
+          <nav aria-label="作品分类" className={`portfolio-tabs ${styles.filters}`}>
+            {['', ...categories].map((name) => (
               <Link
-                href={`/work?category=${encodeURIComponent(category)}`}
-                className={
-                  'block px-4 py-2 text-meta font-mono uppercase tracking-[0.22em] transition-colors duration-200 ' +
-                  (active === category
-                    ? 'bg-ink text-bg'
-                    : 'border border-line text-muted-foreground hover:border-ink hover:text-ink')
-                }
+                key={name}
+                href={name ? `/work?category=${encodeURIComponent(name)}` : '/work'}
+                aria-current={name === active ? 'page' : undefined}
               >
-                {category}
+                {name || '全部'}
               </Link>
-            </li>
-          ))}
+            ))}
+          </nav>
+        )}
+      </div>
+      {groups.length ? (
+        <ul key={active} className={styles.gallery}>
+          {groups.map((group) => {
+            const first = group.find((project) => project.categoryName === active) ?? group[0]
+            return <li key={first.id}><ProjectCard project={first} count={group.length} /></li>
+          })}
         </ul>
-      ) : null}
-
-      {visible.length === 0 ? (
-        <p className="mt-20 text-body text-muted-foreground">
-          这里还没有发布的作品。
-        </p>
-      ) : (
-        <ul className="mt-20 grid gap-x-8 gap-y-20 md:grid-cols-2">
-          {visible.map((project, index) => (
-            <li key={project.id} data-reveal style={revealDelay(index, 80)}>
-              <ProjectCard project={project} index={index} />
-            </li>
-          ))}
-        </ul>
-      )}
-    </div>
+      ) : <p className="text-muted-foreground">这里还没有发布的作品。</p>}
+    </>
   )
 }

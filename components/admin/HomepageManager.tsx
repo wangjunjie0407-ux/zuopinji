@@ -148,14 +148,14 @@ export function HomepageManager({
             value={heroTagline}
             onChange={setHeroTagline}
             placeholder="例如：电影 × AI × 叙事"
-            hint="这一行会出现在姓名下方，保持简短。"
+            hint="在轮播的个人介绍画面中显示。"
           />
           <SelectField
             label="首屏主视觉类型"
             value={heroMediaType}
             onChange={setHeroMediaType}
             options={[
-              { value: '', label: '不设置（纯文字）' },
+              { value: '', label: '不设置（使用精选作品）' },
               { value: 'image', label: '图片' },
               { value: 'video', label: '视频' },
             ]}
@@ -183,7 +183,7 @@ export function HomepageManager({
           首页区块顺序与显隐
         </h2>
         <p className="mt-3 text-meta text-muted-foreground">
-          改动后记得点上方的保存。
+          首屏和精选作品按顺序展示。工作流、关于、技能和联系显示为首页底部的链接，按各自顺序排列。
         </p>
 
         <ul className="mt-5 border-t border-line">
@@ -260,7 +260,7 @@ export function HomepageManager({
           AI 工作流步骤
         </h2>
         <p className="mt-3 text-meta text-muted-foreground">
-          这一组会展示在首页的工作流区块，顺序即流程顺序。
+          步骤展示在「关于」页，顺序即创作流程。
         </p>
 
         <ul className="mt-5 border-t border-line">
@@ -343,7 +343,7 @@ export function HomepageManager({
           首页精选作品
         </h2>
         <p className="mt-3 text-meta text-muted-foreground">
-          只有已发布的作品出现在这里。选中几件最能代表你的作品即可，不必全选。
+          首屏按作品顺序展示最多 6 组精选，同名作品合并为一组。不选时展示已发布作品。独立主视觉排在轮播末尾。
         </p>
 
         {projects.length === 0 ? (
